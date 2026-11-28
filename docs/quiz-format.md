@@ -52,7 +52,7 @@ python3 tools/validate_quizzes.py my-quiz.json
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | yes | unique within the quiz |
-| `type` | yes | `cloze`, `matching`, `ordering`, `trueFalse`, `freeText`, `multipleChoice`, `wordSearch`, `fallingWords`, `vocabulary` |
+| `type` | yes | `cloze`, `matching`, `ordering`, `trueFalse`, `freeText`, `multipleChoice`, `wordSearch`, `fallingWords`, `vocabulary`, `clock` |
 | `instruction` | yes | the task as written in the test |
 | `hint` | no | small usage hint below the instruction |
 | `points` | no | maximum points of the exercise (see grading) |
@@ -230,6 +230,27 @@ A vocabulary test: one list of words in the language being learned (`word`) with
 
 Each question is a part. An answer counts when it is **spelled right**: extra spaces and a `.`, `!` or `?` at the end don't matter, and a capital first letter is fine where the word starts small (phones capitalize it), but small letters where the answer has capitals ("hund" for "Hund") are wrong, and so is a missing or wrong article. List an answer without the article as an alternative if it should count. The read-aloud button uses the voices built into the child's device (see [`vocabulary` in lessons](lesson-format.md#vocabulary-words-in-another-language)).
 
+### `clock`: read and set the analog clock
+
+Practice for the analog clock. With `"mode": "set"` (the default) the child sees a time ("Viertel vor vier (3:45)") and drags the hands of a clock to it: the short hand to the hour, the long hand to the minutes. Like on a real clock, the short hand moves along when the long one turns, so a full turn of the long hand moves it by one hour. Buttons under the clock (±1 hour, ± minutes) do the same for a keyboard. With `"mode": "read"` the clock shows a time and the child types it (`3:45`, `03:45`, `3.45` and `15:45` all count).
+
+Without `times`, every round draws **new random times**, so the child can practise again and again with the same quiz.
+
+```json
+{ "id": "set-clock", "type": "clock", "instruction": "Stelle die Uhr.", "mode": "set", "count": 5, "minuteStep": 5 },
+{ "id": "read-clock", "type": "clock", "instruction": "Wie spät ist es?", "mode": "read", "times": ["3:45", "7:30", "11:05"] }
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `mode` | no | `set` (default): drag the hands; `read`: type the time shown |
+| `times` | no | 1–20 fixed times on the 12-hour clock, `"H:MM"` (e.g. `"3:45"`, `"12:05"`). Without them the app draws random times every round |
+| `count` | no | how many random times, 1–20, default 5 |
+| `minuteStep` | no | random times are multiples of it: `60` (full hours), `30` (and halves), `15` (quarters), `5` (default), `1` (any minute). The long hand snaps to 5 minutes when dragged, or to 1 when a time needs single minutes |
+| `prompt` | no | `set` mode: how the time is written: `both` (default, "Viertel vor vier (3:45)"), `digital` ("3:45") or `words` ("Viertel vor vier"). Words exist for German and English and five-minute steps; otherwise the digits are shown |
+
+Each time is a part; it is right when the clock shows the same time. Because the device draws the clocks, it knows the times, like the falling words game; it is practice, so that is fine. The answer sends each time asked back with the time set, and the server only accepts a time the exercise could have drawn.
+
 ## Pictures
 
 [`quizzes/other/showcase-pictures.json`](../quizzes/other/showcase-pictures.json) uses a picture in every place the format allows: on an exercise, on a `matching` row, on a `trueFalse` statement, on a `multipleChoice` question and as picture answers. Its pictures are in the folder next to it.
@@ -290,6 +311,7 @@ Where a picture fits, an **animation** fits too: a `src` ending in `.json` names
 - `matching`: every `answer` is one of the `options`.
 - `multipleChoice`: every index in `correct` points to an existing option.
 - `fallingWords`: every word's `answer` is one of the `options`.
+- `clock`: every entry in `times` is a time like `3:45` (hour 1–12, minutes 00–59).
 - `wordSearch`: every word has only letters, is at most as long as `size` (or 14), and appears only once (ignoring case).
 - Exercise `id`s are unique within the quiz.
 

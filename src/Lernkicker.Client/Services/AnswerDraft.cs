@@ -11,6 +11,14 @@ public sealed class AnswerDraft
         Texts = new string?[parts];
         Truths = new bool?[parts];
         Choices = Enumerable.Range(0, parts).Select(_ => new HashSet<int>()).ToArray();
+        Asked = new string?[parts];
+        if (exercise is ClockSheetDto clock)
+        {
+            foreach (var task in clock.Tasks)
+            {
+                Asked[task.Index] = task.Time;
+            }
+        }
     }
 
     public ExerciseSheetDto Exercise { get; }
@@ -18,6 +26,9 @@ public sealed class AnswerDraft
     public bool?[] Truths { get; }
     public List<int> Order { get; } = [];
     public HashSet<int>[] Choices { get; }
+
+    /// <summary>clock: per part the time the task asks for, sent back for grading.</summary>
+    public string?[] Asked { get; }
 
     /// <summary>wordSearch: the cells of each word found (by word index), to mark them in the grid.</summary>
     public Dictionary<int, IReadOnlyList<Cell>> Found { get; } = [];
@@ -42,13 +53,14 @@ public sealed class AnswerDraft
         WordSearchSheetDto w => w.Words.Count,
         FallingWordsSheetDto f => f.Words.Count,
         VocabularySheetDto v => v.Questions.Count,
+        ClockSheetDto k => k.Tasks.Count,
         _ => 0,
     });
 
     /// <summary>Number of parts the child has not answered yet.</summary>
     public int Open => Exercise switch
     {
-        ClozeSheetDto or MatchingSheetDto or FreeTextSheetDto or WordSearchSheetDto or VocabularySheetDto => Texts.Count(string.IsNullOrWhiteSpace),
+        ClozeSheetDto or MatchingSheetDto or FreeTextSheetDto or WordSearchSheetDto or VocabularySheetDto or ClockSheetDto => Texts.Count(string.IsNullOrWhiteSpace),
         TrueFalseSheetDto => Truths.Count(t => t is null),
         OrderingSheetDto o => o.Steps.Count - Order.Count,
         MultipleChoiceSheetDto => Choices.Count(c => c.Count == 0),
@@ -62,6 +74,7 @@ public sealed class AnswerDraft
         ClozeSheetDto or MatchingSheetDto or FreeTextSheetDto or WordSearchSheetDto or FallingWordsSheetDto or VocabularySheetDto => new AnswerDto { Texts = Texts },
         TrueFalseSheetDto => new AnswerDto { Truths = Truths },
         OrderingSheetDto => new AnswerDto { Order = Order.ToList() },
+        ClockSheetDto => new AnswerDto { Texts = Texts, Asked = Asked },
         MultipleChoiceSheetDto => new AnswerDto { Choices = Choices.Select(c => (IReadOnlyList<int>?)c.ToList()).ToList() },
         _ => new AnswerDto(),
     };

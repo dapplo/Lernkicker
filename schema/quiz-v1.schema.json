@@ -66,7 +66,7 @@
       "type": "object",
       "required": ["type"],
       "properties": {
-        "type": { "enum": ["cloze", "matching", "ordering", "trueFalse", "freeText", "multipleChoice", "wordSearch", "fallingWords", "vocabulary"] }
+        "type": { "enum": ["cloze", "matching", "ordering", "trueFalse", "freeText", "multipleChoice", "wordSearch", "fallingWords", "vocabulary", "clock"] }
       },
       "allOf": [
         { "$ref": "#/$defs/base" },
@@ -78,7 +78,8 @@
         { "if": { "properties": { "type": { "const": "multipleChoice" } } }, "then": { "$ref": "#/$defs/multipleChoice" } },
         { "if": { "properties": { "type": { "const": "wordSearch" } } }, "then": { "$ref": "#/$defs/wordSearch" } },
         { "if": { "properties": { "type": { "const": "fallingWords" } } }, "then": { "$ref": "#/$defs/fallingWords" } },
-        { "if": { "properties": { "type": { "const": "vocabulary" } } }, "then": { "$ref": "#/$defs/vocabulary" } }
+        { "if": { "properties": { "type": { "const": "vocabulary" } } }, "then": { "$ref": "#/$defs/vocabulary" } },
+        { "if": { "properties": { "type": { "const": "clock" } } }, "then": { "$ref": "#/$defs/clock" } }
       ]
     },
     "cloze": {
@@ -196,6 +197,22 @@
         "diagonal": { "type": "boolean", "description": "Words may also run diagonally. Default from level (medium and hard)." },
         "backwards": { "type": "boolean", "description": "Words may also run backwards (right to left, bottom to top). Default from level (hard)." },
         "overlap": { "type": "boolean", "description": "Words may cross and share a letter. Default from level (medium and hard)." }
+      },
+      "additionalProperties": false
+    },
+    "clock": {
+      "description": "Analog clock. mode set: the child drags the hands to each time. mode read: the clock shows a time and the child types it. Without times the app draws count new random times every round. Each time is a part.",
+      "properties": {
+        "id": true, "type": true, "instruction": true, "hint": true, "points": true, "explanation": true, "solutionText": true, "image": true,
+        "mode": { "enum": ["set", "read"], "default": "set" },
+        "times": {
+          "description": "Fixed times on the 12-hour clock, e.g. \"3:45\". Leave it out for random times.",
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": { "type": "string", "pattern": "^(1[0-2]|[1-9]):[0-5][0-9]$" }
+        },
+        "count": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5, "description": "How many random times (without times)." },
+        "minuteStep": { "enum": [1, 5, 15, 30, 60], "default": 5, "description": "Random times are multiples of this: 60 full hours, 30 also halves, 15 quarters, 5 five-minute steps, 1 any minute." },
+        "prompt": { "enum": ["both", "digital", "words"], "default": "both", "description": "set mode: how the time is written. words: \"Viertel vor vier\" (German and English; other languages and single minutes use digits)." }
       },
       "additionalProperties": false
     },

@@ -18,6 +18,7 @@ public sealed record SheetItemDto(int Index, string Text, ImageDto? Image = null
 [JsonDerivedType(typeof(WordSearchSheetDto), "wordSearch")]
 [JsonDerivedType(typeof(FallingWordsSheetDto), "fallingWords")]
 [JsonDerivedType(typeof(VocabularySheetDto), "vocabulary")]
+[JsonDerivedType(typeof(ClockSheetDto), "clock")]
 public abstract record ExerciseSheetDto(string Id, string Instruction, string? Hint, int MaxPoints)
 {
     public ImageDto? Image { get; init; }
@@ -64,6 +65,17 @@ public sealed record VocabularySheetDto(
 
 public sealed record VocabularyQuestionDto(int Index, string Prompt, bool AsksWord, ImageDto? Image = null);
 
+/// <summary>
+/// Reading (<c>Mode</c> "read") or setting ("set") an analog clock. Each task carries its time, so the device can
+/// draw it and send it back: the set or typed time goes to <c>Texts[Index]</c>, the task's <c>Time</c> to <c>Asked[Index]</c>.
+/// The long hand snaps to <c>Snap</c> minutes (5, or 1 when a time needs single minutes).
+/// </summary>
+public sealed record ClockSheetDto(string Id, string Instruction, string? Hint, int MaxPoints, string Mode, IReadOnlyList<ClockTaskDto> Tasks, int Snap)
+    : ExerciseSheetDto(Id, Instruction, Hint, MaxPoints);
+
+/// <summary>One clock: <c>Time</c> is "H:MM" (12-hour clock), <c>Prompt</c> how the time to set is written.</summary>
+public sealed record ClockTaskDto(int Index, string Time, string Prompt);
+
 public sealed record FallingWordDto(int Index, string Text, string Answer, ImageDto? Image = null);
 
 /// <summary>An option's <c>Text</c> is empty when the option is a picture alone.</summary>
@@ -72,7 +84,7 @@ public sealed record QuestionSheetDto(int Index, string Text, IReadOnlyList<Shee
 /// <summary>A child's answer to one exercise; all indices refer to the original order (see <see cref="SheetItemDto.Index"/>).</summary>
 public sealed record AnswerDto
 {
-    /// <summary>cloze, matching, freeText: one entry per gap, row or field. vocabulary: one per question. wordSearch: per word the word if found. fallingWords: per word the option it landed on.</summary>
+    /// <summary>cloze, matching, freeText: one entry per gap, row or field. vocabulary: one per question. wordSearch: per word the word if found. fallingWords: per word the option it landed on. clock: per task the time set or typed.</summary>
     public IReadOnlyList<string?>? Texts { get; init; }
 
     /// <summary>trueFalse: one entry per statement, null = not answered.</summary>
@@ -83,6 +95,9 @@ public sealed record AnswerDto
 
     /// <summary>multipleChoice: per question the selected option indices.</summary>
     public IReadOnlyList<IReadOnlyList<int>?>? Choices { get; init; }
+
+    /// <summary>clock: per part the <see cref="ClockTaskDto.Time"/> the task asked for.</summary>
+    public IReadOnlyList<string?>? Asked { get; init; }
 }
 
 /// <summary><c>Solution</c> is quiz content; for trueFalse it is null and <c>ExpectedTruth</c> holds the answer.</summary>

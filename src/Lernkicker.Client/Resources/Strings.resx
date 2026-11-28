@@ -67,6 +67,20 @@
   <data name="Exercise.Answer" xml:space="preserve"><value>Answer</value></data>
   <data name="Exercise.StartOver" xml:space="preserve"><value>Start over</value></data>
   <data name="Exercise.SeveralCorrect" xml:space="preserve"><value>(several are correct)</value></data>
+  <data name="Exercise.ClockHow" xml:space="preserve"><value>Drag the hands to the right place: the short one to the hour, the long one to the minutes. When the long hand turns, the short one moves along.</value></data>
+  <data name="Exercise.ClockSet" xml:space="preserve"><value>Set the clock to</value></data>
+  <data name="Exercise.ClockToSet" xml:space="preserve"><value>Clock to set: {0}</value></data>
+  <data name="Exercise.ClockToRead" xml:space="preserve"><value>Clock {0} to read</value></data>
+  <data name="Exercise.ClockTime" xml:space="preserve"><value>Time:</value></data>
+  <data name="Exercise.ClockExample" xml:space="preserve"><value>e.g. 4:35</value></data>
+  <data name="Clock.HourBack" xml:space="preserve"><value>−1 h</value></data>
+  <data name="Clock.HourForward" xml:space="preserve"><value>+1 h</value></data>
+  <data name="Clock.MinutesBack" xml:space="preserve"><value>−{0} min</value></data>
+  <data name="Clock.MinutesForward" xml:space="preserve"><value>+{0} min</value></data>
+  <data name="Clock.HourBackLabel" xml:space="preserve"><value>One hour back</value></data>
+  <data name="Clock.HourForwardLabel" xml:space="preserve"><value>One hour forward</value></data>
+  <data name="Clock.MinutesBackLabel" xml:space="preserve"><value>{0} minutes back</value></data>
+  <data name="Clock.MinutesForwardLabel" xml:space="preserve"><value>{0} minutes forward</value></data>
   <data name="Exercise.WordSearchHow" xml:space="preserve"><value>Tap the first and then the last letter of a word.</value></data>
   <data name="Exercise.Letter" xml:space="preserve"><value>{0}, row {1}, column {2}</value></data>
   <data name="Exercise.WordsFound" xml:space="preserve"><value>{0} of {1} words found</value></data>
@@ -266,6 +280,7 @@
   <data name="Issue.correctOutOfRange" xml:space="preserve"><value>correct points to an option that does not exist.</value></data>
   <data name="Issue.wordNotLetters" xml:space="preserve"><value>“{word}” may only contain letters (no spaces, hyphens or digits).</value></data>
   <data name="Issue.wordTooLong" xml:space="preserve"><value>“{word}” is longer than the grid ({size} letters).</value></data>
+  <data name="Issue.invalidTime" xml:space="preserve"><value>“{time}” is not a time like 3:45 (hour 1–12, minutes 00–59).</value></data>
   <data name="Issue.duplicateWord" xml:space="preserve"><value>“{word}” is in the word list more than once.</value></data>
   <data name="Home.ForParents" xml:space="preserve"><value>For parents</value></data>
   <data name="Home.LogoutQuestion" xml:space="preserve"><value>Log out on this phone? Afterwards the PIN is needed again.</value></data>

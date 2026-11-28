@@ -145,6 +145,24 @@
         { "word": "to bake", "translation": "backen", "wordAlternatives": ["bake"] }
       ],
       "explanation": "Im Englischen schreibt man Nomen klein."
+    },
+    {
+      "id": "set-clock",
+      "type": "clock",
+      "instruction": "12. Stelle die Uhr.",
+      "hint": "Der kurze Zeiger zeigt die Stunde, der lange die Minuten.",
+      "mode": "set",
+      "count": 3,
+      "minuteStep": 15,
+      "prompt": "both"
+    },
+    {
+      "id": "read-clock",
+      "type": "clock",
+      "instruction": "13. Wie spät ist es?",
+      "mode": "read",
+      "times": ["3:45", "7:30", "11:05"],
+      "explanation": "halb acht ist 7:30: Es fehlt noch eine halbe Stunde bis acht."
     }
   ]
 }

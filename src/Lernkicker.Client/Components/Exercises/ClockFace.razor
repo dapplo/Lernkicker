@@ -1,0 +1,132 @@
+@* An analog clock: a face with 1–12 and minute marks, a short (hour) and a long (minute) hand. With Interactive the
+   child drags either hand; js/start.js (lernkicker.clockDrag) turns pointer moves into angles, because the page needs
+   the face's position on screen. The long hand takes the short one along like a real clock: a full turn moves it by
+   one hour. The buttons below do the same for a keyboard or a shaky finger. Inline styles are not allowed (CSP), so
+   everything is SVG attributes and classes. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@using System.Globalization
+
+<div class="clock-face @(Interactive ? "interactive" : "")">
+    <svg viewBox="-100 -100 200 200" role="img" aria-label="@Label" @ref="_svg">
+        <circle class="rim" r="94" />
+        @for (var i = 0; i < 60; i++)
+        {
+            var a = i * 6 * Math.PI / 180;
+            var big = i % 5 == 0;
+            var r1 = big ? 77 : 82;
+            <line class="@(big ? "tick big" : "tick")" x1="@F(Math.Sin(a) * r1)" y1="@F(-Math.Cos(a) * r1)" x2="@F(Math.Sin(a) * 87)" y2="@F(-Math.Cos(a) * 87)" />
+        }
+        @* Razor reserves <text>, so the (fixed) numbers are markup *@
+        @Numbers
+        <g class="hand hour" transform="rotate(@F(HourAngle))">
+            <rect x="-5" y="-48" width="10" height="60" rx="5" />
+        </g>
+        <g class="hand minute" transform="rotate(@F(MinuteAngle))">
+            <rect x="-3" y="-78" width="6" height="90" rx="3" />
+        </g>
+        <circle class="pin" r="6" />
+    </svg>
+</div>
+@if (Interactive)
+{
+    <div class="clock-buttons" lang="@UiLanguage.Current">
+        <button type="button" class="btn quiet" aria-label="@L["Clock.HourBackLabel"]" @onclick="() => Step(-60)">@L["Clock.HourBack"]</button>
+        <button type="button" class="btn quiet" aria-label="@L["Clock.HourForwardLabel"]" @onclick="() => Step(60)">@L["Clock.HourForward"]</button>
+        <button type="button" class="btn quiet" aria-label="@L["Clock.MinutesBackLabel", Snap]" @onclick="() => Step(-Snap)">@L["Clock.MinutesBack", Snap]</button>
+        <button type="button" class="btn quiet" aria-label="@L["Clock.MinutesForwardLabel", Snap]" @onclick="() => Step(Snap)">@L["Clock.MinutesForward", Snap]</button>
+    </div>
+}
+
+@code {
+    /// <summary>The time shown, "H:MM"; null shows 12:00.</summary>
+    [Parameter]
+    public string? Time { get; set; }
+
+    [Parameter]
+    public bool Interactive { get; set; }
+
+    /// <summary>Minutes the long hand snaps to while dragged.</summary>
+    [Parameter]
+    public int Snap { get; set; } = 5;
+
+    /// <summary>Called with the new time ("H:MM") when the child moves a hand.</summary>
+    [Parameter]
+    public EventCallback<string> TimeChanged { get; set; }
+
+    /// <summary>Description for screen readers; a clock to read must not say its time.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    private ElementReference _svg;
+    private DotNetObjectReference<ClockFace>? _self;
+    private (int Hour, int Minute) _time;
+
+    protected override void OnParametersSet() => _time = Parse(Time);
+
+    private double MinuteAngle => ClockHands.MinuteAngle(_time.Minute);
+
+    private double HourAngle => ClockHands.HourAngle(_time.Hour, _time.Minute);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Interactive)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("lernkicker.clockDrag", _svg, _self);
+        }
+    }
+
+    /// <summary>Which hand a touch at <paramref name="angle"/> grabs.</summary>
+    [JSInvokable]
+    public bool GrabsMinuteHand(double angle, double distance) => ClockHands.GrabsMinuteHand(_time.Hour, _time.Minute, angle, distance);
+
+    /// <summary>A hand dragged to <paramref name="angle"/> degrees (0 = 12, clockwise).</summary>
+    [JSInvokable]
+    public Task Turn(bool minuteHand, double angle) => Set(ClockHands.Turn(_time.Hour, _time.Minute, minuteHand, angle, Snap));
+
+    private Task Step(int minutes) => Set(ClockHands.Step(_time.Hour, _time.Minute, minutes));
+
+    private async Task Set((int Hour, int Minute) time)
+    {
+        if (time == _time && Time is not null)
+        {
+            return;
+        }
+
+        _time = time;
+        await TimeChanged.InvokeAsync($"{_time.Hour}:{_time.Minute:00}");
+        StateHasChanged();
+    }
+
+    private static (int, int) Parse(string? time)
+    {
+        var parts = time?.Split(':');
+        return parts is [var h, var m] && int.TryParse(h, out var hour) && int.TryParse(m, out var minute) ? (hour, minute) : (12, 0);
+    }
+
+    private static readonly MarkupString Numbers = new(string.Concat(Enumerable.Range(1, 12).Select(n =>
+    {
+        var a = n * 30 * Math.PI / 180;
+        return $"<text class=\"number\" x=\"{F(Math.Sin(a) * 64)}\" y=\"{F(-Math.Cos(a) * 64 + 7)}\">{n}</text>";
+    })));
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_self is not null)
+        {
+            try
+            {
+                await Js.InvokeVoidAsync("lernkicker.clockRelease", _svg);
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is gone already
+            }
+
+            _self.Dispose();
+        }
+    }
+}

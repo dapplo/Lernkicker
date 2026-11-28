@@ -54,6 +54,11 @@ def content_errors(quiz):
                 correct = q["correct"] if isinstance(q["correct"], list) else [q["correct"]]
                 if any(c >= len(q["options"]) for c in correct):
                     errors.append(f"{where}/questions/{j}/correct: points to an option that does not exist")
+        elif kind == "clock":
+            for j, t in enumerate(e.get("times", [])):
+                h, _, m = t.partition(":")
+                if not (h.isdigit() and m.isdigit() and 1 <= int(h) <= 12 and int(m) <= 59):
+                    errors.append(f"{where}/times/{j}: '{t}' is not a time like 3:45")
         elif kind == "fallingWords":
             for j, w in enumerate(e["words"]):
                 if w["answer"] not in e["options"]:

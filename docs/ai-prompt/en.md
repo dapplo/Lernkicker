@@ -40,6 +40,7 @@ Lernkicker refuses a file that breaks one of these:
 - `wordSearch`: `words` are letters only (umlauts and ß are fine), no spaces or hyphens, 2–14 letters, each word once. The app builds a new grid every round; use `"level": "medium"` (diagonal, crossing words) or `"hard"` (also backwards) for older children; the default `easy` suits grades 1–3.
 - `fallingWords`: every word's `answer` is exactly one of the `options`. Keep options short (a word or a few), because up to four sit side by side on a phone.
 - `vocabulary`: answers are checked for exact spelling, including capitals and the article (only a capital first letter is forgiven). With `both`, every word gives two questions, so keep a quiz to about 10–20 words.
+- `clock`: the analog clock. `"mode": "set"` (the child drags the hands) or `"read"` (the child types the time shown). Leave out `times` and the app draws `count` new times every round in steps of `minuteStep` (60, 30, 15, 5 or 1); that is best for practising. Fixed `times` are written like `"3:45"` (12-hour clock). Set the type the child should be able to do: full and half hours for grade 2, five-minute steps for grade 3, single minutes for grade 4.
 - Exercise ids are unique within a quiz, block ids unique within a lesson.
 - A quiz has at most 50 exercises; a lesson file is at most 256 KB.
 

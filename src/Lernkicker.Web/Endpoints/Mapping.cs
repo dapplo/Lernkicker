@@ -138,6 +138,8 @@ public static class Mapping
                 f.Words.Select(w => new FallingWordDto(w.Index, w.Text, w.Answer, w.Image.ToDto(images))).ToList(), f.TargetCount, f.FallSeconds),
             VocabularySheet v => new VocabularySheetDto(v.Id, v.Instruction, v.Hint, v.MaxPoints, v.WordLanguage, v.TranslationLanguage,
                 v.Questions.Select(q => new VocabularyQuestionDto(q.Index, q.Prompt, q.AsksWord, q.Image.ToDto(images))).ToList()),
+            ClockSheet k => new ClockSheetDto(k.Id, k.Instruction, k.Hint, k.MaxPoints, k.Mode == ClockMode.Read ? "read" : "set",
+                k.Tasks.Select(t => new ClockTaskDto(t.Index, t.Time, t.Prompt)).ToList(), k.Snap),
             _ => throw new NotSupportedException($"Unknown sheet type {e.GetType().Name}"),
         };
         return sheet with { Image = e.Image.ToDto(images) };
@@ -156,5 +158,6 @@ public static class Mapping
             Truths = a.Value.Truths,
             Order = a.Value.Order,
             Choices = a.Value.Choices,
+            Asked = a.Value.Asked,
         });
 }

@@ -40,6 +40,7 @@ Lernkicker lehnt eine Datei ab, die eine dieser Regeln verletzt:
 - `wordSearch`: `words` bestehen nur aus Buchstaben (Umlaute und ß sind erlaubt), ohne Leerzeichen oder Bindestriche, 2–14 Buchstaben, jedes Wort nur einmal. Die App baut jede Runde ein neues Gitter; für ältere Kinder `"level": "medium"` (schräg, Wörter kreuzen sich) oder `"hard"` (auch rückwärts) setzen; das voreingestellte `easy` passt für die Klassen 1–3.
 - `fallingWords`: Die `answer` jedes Worts ist genau eine der `options`. Halte die Antworten kurz (ein Wort oder wenige), weil bis zu vier nebeneinander auf ein Handy passen müssen.
 - `vocabulary`: Antworten werden auf genaue Schreibweise geprüft, mit Groß- und Kleinschreibung und Artikel (nur ein großer Anfangsbuchstabe ist egal). Mit `both` gibt jedes Wort zwei Fragen, also höchstens etwa 10–20 Wörter pro Probe.
+- `clock`: die analoge Uhr. `"mode": "set"` (das Kind zieht die Zeiger) oder `"read"` (das Kind tippt die gezeigte Uhrzeit). Ohne `times` zieht die App jede Runde `count` neue Uhrzeiten in Schritten von `minuteStep` (60, 30, 15, 5 oder 1); das ist zum Üben am besten. Feste `times` schreibst du wie `"3:45"` (12-Stunden-Uhr). Wähle, was das Kind können soll: volle und halbe Stunden in Klasse 2, Fünf-Minuten-Schritte in Klasse 3, einzelne Minuten in Klasse 4.
 - Aufgaben-Ids sind innerhalb einer Probe eindeutig, Block-Ids innerhalb eines Lernstoffs.
 - Eine Probe hat höchstens 50 Aufgaben; eine Lernstoff-Datei ist höchstens 256 KB groß.
 
