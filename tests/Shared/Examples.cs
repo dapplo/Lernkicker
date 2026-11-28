@@ -20,8 +20,10 @@ internal static class Examples
     /// <summary>The example lessons from /lessons.</summary>
     public static string LessonPathOf(string relative) => Path.Combine(AppContext.BaseDirectory, "lessons", relative);
 
+    /// <summary>Every example lesson; the Lottie animations next to them (also .json) are pictures, not lessons.</summary>
     public static IEnumerable<string> AllLessonFiles() =>
-        Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "lessons"), "*.json", SearchOption.AllDirectories);
+        Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "lessons"), "*.json", SearchOption.AllDirectories)
+            .Where(f => System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f)) is System.Text.Json.Nodes.JsonObject o && o.ContainsKey("format"));
 
     public static string PoemJson() => File.ReadAllText(LessonPathOf(PoemFile));
 

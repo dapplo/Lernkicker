@@ -174,17 +174,30 @@ Pictures are files uploaded **together with the JSON**: the JSON names each one 
 
 How the upload finds the files:
 
-- **Zip:** exactly one `.json` file; `src` is relative to its folder. Folders such as `__MACOSX` are ignored; paths with `..` are refused.
+- **Zip:** exactly one quiz or lesson `.json` file (other `.json` files are [animations](#animations-lottie)); `src` is relative to its folder. Folders such as `__MACOSX` are ignored; paths with `..` are refused.
 - **Several files picked at once:** the browser sends file names without folders, so `plants/rose.jpg` also matches a file named `rose.jpg` (as long as only one file has that name).
 - **API:** `POST` the raw JSON as before, a zip with `Content-Type: application/zip`, or a `multipart/form-data` form with the files.
 
 Rules:
 
-- Formats: PNG, JPEG, GIF, WebP and SVG, recognised by the file's content, not its name. An SVG is cleaned on upload: only drawing elements stay, and scripts, event handlers, embedded HTML and links to anything outside the file are removed.
+- Formats: PNG, JPEG, GIF, WebP and SVG, recognised by the file's content, not its name, and Lottie animations (a `src` ending in `.json`, see below). An SVG is cleaned on upload: only drawing elements stay, and scripts, event handlers, embedded HTML and links to anything outside the file are removed.
 - At most 2 MB per picture and 20 MB for all pictures of one file together; at most 100 files per upload. The parents' page shrinks large photos (longest side 1600 px) before uploading, which also removes their metadata such as the GPS position.
 - A picture used several times is uploaded and stored once.
 - Issues: `missingImage` (no file for a `src`), `imageType` (not one of the formats), `imageTooLarge`, `imagesTooLarge`.
 - Downloading a file with pictures (`GET …/{id}/zip`) gives a zip in the same layout, ready to change and upload again.
+
+### Animations (Lottie)
+
+Where a picture fits, an **animation** fits too: a `src` ending in `.json` names a [Lottie](https://airbnb.io/lottie/) animation, uploaded with the other pictures. It plays in a loop where the picture would be (and stands still on its first frame when the device asks for reduced motion). Use it where movement is the point, e.g. how particles move in ice, water and steam, or how a puddle dries up; [`lessons/science/water-particles.json`](../lessons/science/water-particles.json) is an example.
+
+```json
+"image": { "src": "water/particles-solid.json", "alt": "Wasserteilchen dicht in Reihen, sie zittern nur", "caption": "Eis" }
+```
+
+- The app plays animations with the light Lottie player: shape layers (paths, ellipses, rectangles, fills, strokes, gradients), solids, nulls, precompositions and transforms. On upload, picture and sound assets, fonts, text layers and expressions are removed, so draw text into the lesson, not into the animation. A `.json` file that is not a Lottie animation is refused (`imageType`).
+- In a zip, or several files picked at once, the quiz or lesson is the JSON file with a `format`; every other `.json` file is an animation.
+- `alt` matters even more than for a picture: it is what a screen reader says, and what the child sees if the animation cannot be played.
+- Draw your own with [`tools/lottie/lesson_animations.py`](../tools/lottie/lesson_animations.py) (helpers from `make_animations.py`), or export one from an editor such as Lottie Creator or After Effects with Bodymovin, without text and images. Same limits as pictures: at most 2 MB.
 
 ## Rules beyond the schema
 

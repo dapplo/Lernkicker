@@ -113,7 +113,7 @@ public static class Mapping
 
     /// <summary>A picture with the link to its stored bytes, or without a link when it is missing.</summary>
     private static ImageDto? ToDto(this ImageRef? image, IReadOnlyDictionary<string, string> images) =>
-        image is null ? null : new ImageDto(images.TryGetValue(image.Src, out var hash) ? MediaEndpoints.Url(hash) : null, image.Alt, image.Caption, image.Credit);
+        image is null ? null : new ImageDto(images.TryGetValue(image.Src, out var hash) ? MediaEndpoints.Url(hash) : null, image.Alt, image.Caption, image.Credit, image.IsAnimation);
 
     public static EventDetails ToDomain(this EventRequest r) => new(r.Kind, r.Title, r.Date, r.StartTime, r.EndTime, r.Location);
 

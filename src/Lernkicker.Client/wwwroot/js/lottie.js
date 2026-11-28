@@ -1,5 +1,7 @@
 // Lottie animations without any C# interop: an element with data-lottie="name" plays animations/name.json as soon as
 // it is on the page and is cleaned up when it leaves. data-lottie-loop loops it; otherwise it plays once.
+// data-lottie-src="url" plays that file instead, e.g. an animation of a quiz or lesson (api/media/…); the element then
+// takes the animation's aspect ratio.
 // The player (lib/lottie, the light SVG build: no expressions, so no eval for the CSP) loads only when the first
 // animation shows up. With "reduce motion" a looping animation stands still on its first frame and a one-off is left out.
 (() => {
@@ -41,10 +43,16 @@
                 renderer: 'svg',
                 loop,
                 autoplay: !reduced.matches,
-                path: `animations/${element.dataset.lottie}.json`,
+                path: element.dataset.lottieSrc || `animations/${element.dataset.lottie}.json`,
                 rendererSettings: { preserveAspectRatio: element.dataset.lottieFit || 'xMidYMid meet' },
             });
-            animation.addEventListener('DOMLoaded', () => element.classList.add('lottie-on'));
+            animation.addEventListener('DOMLoaded', () => {
+                element.classList.add('lottie-on');
+                const { w, h } = animation.animationData ?? {};
+                if (element.dataset.lottieSrc && w > 0 && h > 0) {
+                    element.style.aspectRatio = `${w} / ${h}`;
+                }
+            });
             players.set(element, animation);
         } catch {
             // The player did not load (offline before it was cached): the CSS look underneath stays

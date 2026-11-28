@@ -49,7 +49,7 @@ Pictures are optional. Use them where the real test has them (maps, diagrams, ph
 
 - A picture is an `image` object: `{ "src": "water-cycle/clouds.svg", "alt": "…", "caption": "…", "credit": "…" }`. `src` and `alt` are required. `alt` says in the content language what matters in the picture for the task.
 - `src` is a path **relative to the JSON file**, e.g. `water-cycle/clouds.svg`. No URLs, no leading `/`, no `..`. Use letters, digits, `-`, `_` and `.` in file names.
-- Allowed: PNG, JPEG, GIF, WebP and SVG, at most 2 MB per picture and 20 MB per file together. The app removes scripts, links and anything else that is not drawing from an SVG.
+- Allowed: PNG, JPEG, GIF, WebP and SVG, at most 2 MB per picture and 20 MB per file together. The app removes scripts, links and anything else that is not drawing from an SVG. A `src` ending in `.json` is a Lottie animation (shapes only, no text, images or expressions); it plays in a loop where the picture would be.
 - Where pictures can go in a quiz: on any exercise (`image`), on a `matching` row, a `fallingWords` or `vocabulary` word, a `trueFalse` statement, a `multipleChoice` question, and as picture answers (an option `{ "image": {…}, "text": "optional" }` instead of a text).
 - Where pictures can go in a lesson: on `text` and `facts` blocks, on flashcards (`frontImage`, `backImage`), on `entries`, on `vocabulary` words and as an `image` block of its own.
 - If you draw pictures yourself, draw simple, clear SVGs (shapes, diagrams, a map sketch) with a `viewBox`, no text that gives the answer away, and no external fonts or links.

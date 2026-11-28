@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema/lesson-v1.schema.json",
+  "format": "lesson/v1",
+  "id": "water-particles",
+  "title": "Das Teilchenmodell von Wasser",
+  "subject": "science",
+  "gradeLevel": 4,
+  "language": "de",
+  "topic": "Wasser",
+  "description": "Wie sich die Wasserteilchen in Eis, Wasser und Wasserdampf bewegen. Die Bilder bewegen sich!",
+  "source": "Eigene Zusammenstellung nach LehrplanPLUS HSU 4; Animationen: tools/lottie/lesson_animations.py",
+  "blocks": [
+    {
+      "id": "solid", "type": "text", "title": "Fest: Eis",
+      "image": { "src": "water-particles/particles-solid.json", "alt": "Viele Wasserteilchen dicht in Reihen, sie zittern nur auf ihrem Platz", "caption": "Unter 0 °C" },
+      "text": "Wenn Wasser **unter 0 °C** kalt ist, wird es zu **Eis**. Die Wasserteilchen sind ganz fest miteinander verbunden. Sie bleiben auf ihrem Platz und zittern nur ein wenig."
+    },
+    {
+      "id": "liquid", "type": "text", "title": "Flüssig: Wasser",
+      "image": { "src": "water-particles/particles-liquid.json", "alt": "Wasserteilchen dicht beieinander, sie gleiten aneinander vorbei", "caption": "Über 0 °C" },
+      "text": "Steigt die Temperatur **über 0 °C**, wird Wasser **flüssig**. Die Teilchen bewegen sich und gleiten aneinander vorbei, sind aber immer noch dicht beisammen."
+    },
+    {
+      "id": "gas", "type": "text", "title": "Gasförmig: Wasserdampf",
+      "image": { "src": "water-particles/particles-gas.json", "alt": "Wenige Wasserteilchen weit auseinander, sie fliegen schnell durcheinander", "caption": "Bei 100 °C" },
+      "text": "Erreicht die Temperatur **100 °C**, haben die Teilchen sehr viel Platz. Sie sind nicht mehr miteinander verbunden und fliegen schnell durcheinander. Das Wasser ist **gasförmig**: Es ist **Wasserdampf**."
+    },
+    {
+      "id": "facts", "type": "facts", "title": "Merke",
+      "items": [
+        "Die Zustandsform von Wasser hängt von der Temperatur ab.",
+        "Fest: Die Teilchen sitzen fest auf ihrem Platz.",
+        "Flüssig: Die Teilchen bewegen sich, bleiben aber dicht beisammen.",
+        "Gasförmig: Die Teilchen fliegen frei und weit auseinander."
+      ]
+    }
+  ]
+}
