@@ -122,6 +122,12 @@ public static class ErrorCodes
     public const string NotACalendar = "calendar.notACalendar";
     public const string CalendarRangeInvalid = "calendar.rangeInvalid";
 
+    public const string PhotoQueryInvalid = "photo.queryInvalid";
+    public const string PhotoNotFound = "photo.notFound";
+    public const string PhotoUnreachable = "photo.unreachable";
+    public const string PhotoRateLimited = "photo.rateLimited";
+    public const string PhotoTooLarge = "photo.tooLarge";
+
     public const string ApiKeyNameInvalid = "apiKey.nameInvalid";
     public const string ApiKeyTooMany = "apiKey.tooMany";
     public const string ApiKeyNotFound = "apiKey.notFound";

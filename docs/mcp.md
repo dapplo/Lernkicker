@@ -96,8 +96,12 @@ Connectors added in the claude.ai web or mobile app need OAuth, which Lernkicker
 | `assign_quiz`, `assign_lesson` | yes | Puts it on a child's list with an optional due date (`yyyy-MM-dd`), which also shows in the child's calendar and in the parents' Telegram reminder. Assigning again changes the date |
 | `unassign_quiz`, `unassign_lesson` | yes | Takes it off the list (by assignment id) |
 | `list_results`, `get_result` | | Handed-in quizzes with points, percent and mark; one of them in detail with answers and solutions |
+| `search_commons_photos` | | Searches [Wikimedia Commons](https://commons.wikimedia.org) for free pictures: title, description, author, licence and size of each hit; `previews` adds a 250 px picture of each (at most 12) as image content. English search words work best |
+| `get_commons_photo` | | Fetches one Commons picture (file name or page link) at a standard width (120, 250, 330, 500, 960, 1280 or 1920 px, default 1280; SVG drawings come as PNG), at most 2 MB, with its licence and a ready `credit` line in the quiz's language (`Foto: <author>, Wikimedia Commons, <licence>`, `edited` adds `bearbeitet`). The picture comes as image content (base64) |
 | `get_calendar` | | A child's dates: events, imported dates (e.g. football) and due dates |
 | `add_calendar_event`, `update_calendar_event`, `delete_calendar_event` | yes | A date such as the day of a test (`kind`: `test`, `football` or `other`; times in the family's time zone). Imported dates are read-only |
+
+`upload_quiz`, `upload_lesson`, `validate_quiz` and `validate_lesson` also take a Commons picture instead of its bytes: `{ "name": "<src>", "commons": "File:…", "width": 1280 }` (width optional). Lernkicker fetches it itself, so the assistant does not have to download it and send it back. Pictures that need arrows or labels are fetched with `get_commons_photo`, changed, and uploaded as base64.
 
 Results are JSON in the same shape as the HTTP API (camelCase). A failure is a tool error whose text holds the API's error body, e.g.
 
@@ -107,6 +111,21 @@ Results are JSON in the same shape as the HTTP API (camelCase). A failure is a t
 
 so the assistant can fix the file and try again. The codes are the ones in `ErrorCodes` and `QuizIssueCodes`; [`docs/quiz-format.md`](quiz-format.md) and [`docs/lesson-format.md`](lesson-format.md) explain the content rules behind them.
 
+### Pictures from Wikimedia Commons
+
+Lernkicker asks Commons itself, from its own internet connection, one request at a time, with a User-Agent that names the program (no personal data), waiting as long as Commons asks when it is busy (HTTP 429, `Retry-After`) and only at Commons' standard widths. Cloud assistants share addresses that Commons throttles hard; going through Lernkicker avoids that. What it fetched stays in `data/cache/commons` for 30 days (searches 6 hours in memory), so the same picture again costs nothing; the folder is not part of backups and can be deleted at any time.
+
+With curl, the picture is the `data` of the content entry with `"type": "image"`:
+
+```bash
+curl -s "$LERNKICKER_MCP_URL" -H "Authorization: Bearer $LERNKICKER_API_KEY" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_commons_photo","arguments":{"title":"File:Wheat close-up.JPG"}}}' \
+  | sed -n 's/^data: //p' > photo.json
+jq -r '.result.content[] | select(.type=="text") | .text' photo.json        # title, credit, licence, size
+jq -r '.result.content[] | select(.type=="image") | .data' photo.json | base64 -d > wheat.jpg
+```
+
 A typical run: `get_authoring_guide` → write the file → `validate_quiz` until it passes → `upload_quiz` → `list_family_members` → `assign_quiz` with the test date → `add_calendar_event` for the test itself.
 
 ## 4. Settings
@@ -115,6 +134,8 @@ A typical run: `get_authoring_guide` → write the file → `validate_quiz` unti
 | --- | --- | --- |
 | `Lernkicker:Mcp:Enabled` | `true` | `false` removes the `/mcp` endpoint (keys can still be managed, but do nothing) |
 | `Lernkicker:Limits:ApiKeyRequestsPerMinute` | `120` | Requests to `/mcp` per key and minute |
+| `Lernkicker:Commons:Enabled` | `true` | `false` removes the Wikimedia Commons tools; Lernkicker then never contacts Commons |
+| `Lernkicker:Commons:CacheMegabytes` | `500` | Size of the picture cache in `data/cache/commons`; the pictures used longest ago go first |
 
 ## 5. Security
 

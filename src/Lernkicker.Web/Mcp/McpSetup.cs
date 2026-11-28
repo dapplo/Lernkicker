@@ -27,14 +27,17 @@ public static class McpSetup
         (yyyy-MM-dd); the due date shows in the child's todo list and calendar. Errors come as stable codes
         (e.g. quiz.invalid) with a list of issues (code, path, arguments).
         Quiz and lesson content is written in the language of the quiz (German for German schools).
+        Pictures from Wikimedia Commons: search_commons_photos finds them (English search words work best),
+        get_commons_photo fetches one with a ready credit line; Lernkicker fetches them itself, so use these tools
+        instead of downloading from Commons yourself. Quiz pictures must not give the answer away.
         """;
 
     /// <summary>The API's JSON conventions (camelCase, no nulls) for tool arguments and results.</summary>
-    private static readonly JsonSerializerOptions ToolJson = new(ApiJson.Options) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+    internal static readonly JsonSerializerOptions ToolJson = new(ApiJson.Options) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
     public static IServiceCollection AddLernkickerMcp(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddMcpServer(o =>
+        var mcp = services.AddMcpServer(o =>
             {
                 o.ServerInfo = new Implementation { Name = "lernkicker", Version = BuildInfoDto.Of(typeof(McpSetup).Assembly).Version };
                 o.ServerInstructions = Instructions;
@@ -47,6 +50,10 @@ public static class McpSetup
             .WithTools<LessonTools>(ToolJson)
             .WithTools<AssignmentTools>(ToolJson)
             .WithTools<CalendarTools>(ToolJson);
+        if (configuration.GetValue("Lernkicker:Commons:Enabled", true))
+        {
+            mcp.WithTools<PhotoTools>(ToolJson);
+        }
 
         var requestsPerMinute = configuration.GetValue("Lernkicker:Limits:ApiKeyRequestsPerMinute", 120);
         services.Configure<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions>(o =>

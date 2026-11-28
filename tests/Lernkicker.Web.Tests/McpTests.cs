@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Lernkicker.Contracts;
+using Lernkicker.Application.Ports;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -246,6 +247,47 @@ public sealed class McpTests(LernkickerFactory factory) : IClassFixture<Lernkick
         Assert.Equal(HttpStatusCode.NotFound, (await b.DeleteAsync($"/api/api-keys/{keyA.Key.Id}")).StatusCode);
         Assert.Empty(await LernkickerFactory.Json<List<AssignmentOverview>>(await a.GetAsync($"/api/children/{child.Id}/assignments")));
         Assert.Single(await LernkickerFactory.Json<List<QuizOverview>>(await a.GetAsync("/api/quizzes")));
+    }
+
+    [Fact]
+    public async Task Assistant_finds_pictures_on_commons_and_uploads_them_without_sending_the_bytes()
+    {
+        var shapes = Path.Combine(AppContext.BaseDirectory, "lessons", "math", "shapes");
+        var png = File.ReadAllBytes(Path.Combine(shapes, "shapes.png"));
+        factory.Photos.Add(new PhotoInfo("File:Red circle and blue square.png", "https://commons.wikimedia.org/wiki/File:Red_circle_and_blue_square.png",
+            "Two shapes", "Hans Müller", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", true, "image/png", 2000, 1000, 5000), png, "image/png");
+        var parent = await factory.NewFamilyAsync("commons@example.org");
+        var key = await CreateKeyAsync(parent, "Reader", readOnly: true);
+        await using var mcp = await ConnectAsync(key.Token);
+
+        // Read-only keys may look for pictures: nothing of the family changes
+        var found = await mcp.CallToolAsync("search_commons_photos", new Dictionary<string, object?> { ["query"] = "circle", ["previews"] = true });
+        var hit = Assert.Single(JsonSerializer.Deserialize<List<JsonElement>>(found.Content.OfType<TextContentBlock>().First().Text, ApiJson.Options)!);
+        Assert.Equal("CC BY-SA 4.0", hit.GetProperty("license").GetString());
+        Assert.Equal(png, Assert.Single(found.Content.OfType<ImageContentBlock>()).DecodedData.ToArray());
+
+        var fetched = await mcp.CallToolAsync("get_commons_photo", new Dictionary<string, object?>
+        {
+            ["title"] = "https://commons.wikimedia.org/wiki/File:Red_circle_and_blue_square.png", ["width"] = 1000, ["edited"] = true,
+        });
+        var file = JsonSerializer.Deserialize<JsonElement>(Text(fetched), ApiJson.Options);
+        Assert.Equal("Foto: Hans Müller, Wikimedia Commons, CC BY-SA 4.0, bearbeitet", file.GetProperty("credit").GetString());
+        Assert.Equal("red-circle-and-blue-square.png", file.GetProperty("fileName").GetString());
+        Assert.Equal("image/png", Assert.Single(fetched.Content.OfType<ImageContentBlock>()).MimeType);
+        Assert.Contains(("File:Red circle and blue square.png", 960), factory.Photos.Fetched);
+
+        Assert.Contains("photo.notFound", Text(await mcp.CallToolAsync("get_commons_photo", new Dictionary<string, object?> { ["title"] = "File:Nothing.jpg" })));
+        Assert.Contains("photo.queryInvalid", Text(await mcp.CallToolAsync("search_commons_photos", new Dictionary<string, object?> { ["query"] = " " })));
+
+        // An upload names the Commons file instead of sending the picture
+        var pictures = Directory.EnumerateFiles(shapes)
+            .Where(p => Path.GetFileName(p) != "shapes.png")
+            .Select(p => (object)new { name = "shapes/" + Path.GetFileName(p), base64 = Convert.ToBase64String(File.ReadAllBytes(p)) })
+            .Append(new { name = "shapes/shapes.png", commons = "File:Red circle and blue square.png" })
+            .ToList();
+        var lesson = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "lessons", "math", "shapes.json"));
+        Assert.True((await CallAsync<JsonElement>(mcp, "validate_lesson", new() { ["json"] = lesson, ["pictures"] = pictures })).GetProperty("valid").GetBoolean());
+        Assert.Contains(("File:Red circle and blue square.png", 1280), factory.Photos.Fetched);
     }
 
     private static async Task<ApiKeyCreatedResponse> CreateKeyAsync(HttpClient parent, string name = "Assistant", bool readOnly = false) =>

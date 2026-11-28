@@ -35,6 +35,9 @@ public sealed class LernkickerFactory : WebApplicationFactory<Program>
     /// <summary>What the subscribed calendars "on the internet" return.</summary>
     public FakeCalendarSource Calendars { get; } = new();
 
+    /// <summary>What "Wikimedia Commons" has.</summary>
+    public FakePhotoArchive Photos { get; } = new();
+
     private readonly string? _givenDataPath;
     private readonly string _dataPath = Path.Combine(Path.GetTempPath(), "lernkicker-tests", Guid.NewGuid().ToString("N"));
 
@@ -73,6 +76,7 @@ public sealed class LernkickerFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ICalendarSource>(Calendars);
+            services.AddSingleton<IPhotoArchive>(Photos);
             services.AddSingleton<IMessenger>(Messenger);
             services.AddSingleton<IAppRestart>(Restarts);
         });
@@ -142,6 +146,27 @@ public sealed class FakeCalendarSource : ICalendarSource
 
     public Task<Result<IReadOnlyList<ImportedEvent>>> FetchAsync(Uri url, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
         Task.FromResult(_answers.TryGetValue(url.ToString(), out var answer) ? answer : AppError.Invalid(ErrorCodes.CalendarUnreachable));
+}
+
+/// <summary>A photo archive from a table instead of Wikimedia Commons; it records which widths were asked for.</summary>
+public sealed class FakePhotoArchive : IPhotoArchive
+{
+    private readonly ConcurrentDictionary<string, (PhotoInfo Info, byte[] Bytes, string ContentType)> _photos = new();
+
+    public ConcurrentQueue<(string Title, int Width)> Fetched { get; } = new();
+
+    public void Add(PhotoInfo info, byte[] bytes, string contentType) => _photos[info.Title] = (info, bytes, contentType);
+
+    public Task<Result<IReadOnlyList<PhotoInfo>>> SearchAsync(string query, int limit, bool photosOnly, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Result<IReadOnlyList<PhotoInfo>>.Ok(_photos.Values.Select(p => p.Info).Where(i => i.Title.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(limit).ToList()));
+
+    public Task<Result<PhotoDownload>> GetAsync(string title, int width, CancellationToken cancellationToken = default)
+    {
+        Fetched.Enqueue((title, width));
+        return Task.FromResult<Result<PhotoDownload>>(_photos.TryGetValue(title, out var photo)
+            ? new PhotoDownload(photo.Info, photo.Bytes, photo.ContentType, Math.Min(width, photo.Info.Width), 100)
+            : AppError.NotFound(ErrorCodes.PhotoNotFound));
+    }
 }
 
 public static class TestData

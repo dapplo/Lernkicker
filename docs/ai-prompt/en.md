@@ -53,7 +53,7 @@ Pictures are optional. Use them where the real test has them (maps, diagrams, ph
 - Where pictures can go in a quiz: on any exercise (`image`), on a `matching` row, a `fallingWords` or `vocabulary` word, a `trueFalse` statement, a `multipleChoice` question, and as picture answers (an option `{ "image": {…}, "text": "optional" }` instead of a text).
 - Where pictures can go in a lesson: on `text` and `facts` blocks, on flashcards (`frontImage`, `backImage`), on `entries`, on `vocabulary` words and as an `image` block of its own.
 - If you draw pictures yourself, draw simple, clear SVGs (shapes, diagrams, a map sketch) with a `viewBox`, no text that gives the answer away, and no external fonts or links.
-- For pictures from the internet (e.g. Wikimedia Commons), fill in `credit` with the source and the licence, and only use pictures whose licence allows it.
+- For pictures from the internet (e.g. Wikimedia Commons), fill in `credit` with the source and the licence, and only use pictures whose licence allows it. Over MCP, `search_commons_photos` and `get_commons_photo` find and fetch Commons pictures with a ready credit line.
 
 ## What to give me
 

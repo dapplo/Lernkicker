@@ -318,6 +318,11 @@
   <data name="Error.calendar.labelInvalid" xml:space="preserve"><value>Bitte gib dem Kalender einen Namen (höchstens 100 Zeichen).</value></data>
   <data name="Error.calendar.subscriptionNotFound" xml:space="preserve"><value>Dieser Kalender ist nicht mehr abonniert.</value></data>
   <data name="Error.calendar.tooManySubscriptions" xml:space="preserve"><value>Ein Kind kann höchstens 5 abonnierte Kalender haben.</value></data>
+  <data name="Error.photo.queryInvalid" xml:space="preserve"><value>Suche nach 1 bis 200 Zeichen oder gib einen Dateinamen an.</value></data>
+  <data name="Error.photo.notFound" xml:space="preserve"><value>Dieses Bild gibt es auf Wikimedia Commons nicht.</value></data>
+  <data name="Error.photo.unreachable" xml:space="preserve"><value>Wikimedia Commons ist nicht erreichbar. Versuch es später noch einmal.</value></data>
+  <data name="Error.photo.rateLimited" xml:space="preserve"><value>Wikimedia Commons bittet um eine Pause. Versuch es in einer Minute noch einmal.</value></data>
+  <data name="Error.photo.tooLarge" xml:space="preserve"><value>Das Bild ist auch in der kleinsten Größe größer als 2 MB.</value></data>
   <data name="Error.calendar.unreachable" xml:space="preserve"><value>Der Kalender konnte nicht geladen werden. Stimmt die Adresse?</value></data>
   <data name="Error.calendar.addressNotAllowed" xml:space="preserve"><value>Lernkicker lädt nur Kalender aus dem Internet, nicht aus dem Heimnetz.</value></data>
   <data name="Error.calendar.tooLarge" xml:space="preserve"><value>Der Kalender ist größer als 2 MB.</value></data>

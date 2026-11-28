@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Lernkicker.Application.Ports;
 using Lernkicker.Application.UseCases;
 using Lernkicker.Calendar;
+using Lernkicker.Commons;
 using Lernkicker.Contracts;
 using Lernkicker.Persistence;
 using Lernkicker.QuizFormat;
@@ -43,6 +44,18 @@ builder.Services.AddSingleton<ICalendarSource>(_ => new IcsCalendarSource(timeZo
 builder.Services.AddSingleton<ICalendarWriter>(_ => new IcsCalendarWriter(timeZone));
 builder.Services.AddSingleton<ILocalClock>(sp => new ZonedClock(sp.GetRequiredService<TimeProvider>(), timeZone));
 builder.Services.AddHostedService<CalendarSync>();
+
+// Pictures from Wikimedia Commons for assistants (MCP), fetched from here and kept in the data folder (not in backups)
+if (builder.Configuration.GetValue("Lernkicker:Commons:Enabled", true))
+{
+    var cacheMegabytes = builder.Configuration.GetValue("Lernkicker:Commons:CacheMegabytes", 500);
+    builder.Services.AddSingleton(sp => new PhotoCache(Path.Combine(dataPath, "cache", "commons"), cacheMegabytes * 1024L * 1024, sp.GetRequiredService<TimeProvider>()));
+    builder.Services.AddSingleton<IPhotoArchive>(sp => new CommonsArchive(sp.GetRequiredService<PhotoCache>(), sp.GetRequiredService<TimeProvider>()));
+}
+else
+{
+    builder.Services.AddSingleton<IPhotoArchive, NoPhotoArchive>();
+}
 builder.Services.AddTelegram(builder.Configuration);
 var connectionString = builder.Configuration.GetConnectionString("Lernkicker") ?? $"Data Source={Path.Combine(dataPath, "lernkicker.db")}";
 builder.Services.AddPersistence(connectionString);
@@ -74,6 +87,7 @@ builder.Services.AddScoped<TelegramBotUseCases>();
 builder.Services.AddScoped<PlaySettingsUseCases>();
 builder.Services.AddScoped<MatchUseCases>();
 builder.Services.AddScoped<ApiKeyUseCases>();
+builder.Services.AddScoped<PhotoUseCases>();
 
 // AI assistants work with a family's API key over MCP (docs/mcp.md); Lernkicker:Mcp:Enabled = false turns it off
 var mcpEnabled = builder.Configuration.GetValue("Lernkicker:Mcp:Enabled", true);

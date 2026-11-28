@@ -10,7 +10,7 @@ using ModelContextProtocol.Server;
 namespace Lernkicker.Web.Mcp;
 
 [McpServerToolType]
-public sealed class QuizTools(QuizLibraryUseCases library, IHttpContextAccessor http)
+public sealed class QuizTools(QuizLibraryUseCases library, PhotoUseCases photos, IHttpContextAccessor http)
 {
     [McpServerTool(Name = "list_quizzes", Title = "List quizzes", ReadOnly = true, Idempotent = true)]
     [Description("The family's quizzes (current versions): id, title, subject, school year, topic, points.")]
@@ -26,18 +26,18 @@ public sealed class QuizTools(QuizLibraryUseCases library, IHttpContextAccessor 
 
     [McpServerTool(Name = "validate_quiz", Title = "Check a quiz", ReadOnly = true, Idempotent = true)]
     [Description("Checks a quiz/v1 file (schema and content rules) and its pictures like an upload, without storing it. Fails with the list of issues.")]
-    public ValidationResult ValidateQuiz(
+    public async Task<ValidationResult> ValidateQuiz(
         [Description("The quiz/v1 JSON file as text.")] string json,
-        [Description("Pictures the file uses: name = the src in the file, base64 = the file's bytes (PNG, JPEG, GIF, WebP or SVG).")] IReadOnlyList<PictureFile>? pictures = null) =>
-        new(true, library.Validate(json, McpResults.Files(pictures)).Value());
+        [Description(McpResults.PicturesDescription)] IReadOnlyList<PictureFile>? pictures = null) =>
+        new(true, library.Validate(json, await McpResults.FilesAsync(pictures, photos)).Value());
 
     [McpServerTool(Name = "upload_quiz", Title = "Upload a quiz", Idempotent = true)]
     [Authorize(Policy = Policies.ApiKeyWrite)]
     [Description("Stores a quiz/v1 file in the family's library. A quiz with the same id gets a new version; open assignments move to it, results stay. Fails with the list of issues when the file is invalid.")]
     public async Task<QuizOverview> UploadQuiz(
         [Description("The quiz/v1 JSON file as text.")] string json,
-        [Description("Pictures the file uses: name = the src in the file, base64 = the file's bytes (PNG, JPEG, GIF, WebP or SVG).")] IReadOnlyList<PictureFile>? pictures = null) =>
-        (await library.UploadAsync(User.RequiredFamily(), json, McpResults.Files(pictures))).Value().ToDto();
+        [Description(McpResults.PicturesDescription)] IReadOnlyList<PictureFile>? pictures = null) =>
+        (await library.UploadAsync(User.RequiredFamily(), json, await McpResults.FilesAsync(pictures, photos))).Value().ToDto();
 
     [McpServerTool(Name = "delete_quiz", Title = "Delete a quiz", Destructive = true)]
     [Authorize(Policy = Policies.ApiKeyWrite)]
