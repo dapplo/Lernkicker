@@ -318,6 +318,11 @@
   <data name="Error.calendar.labelInvalid" xml:space="preserve"><value>Please give the calendar a name (at most 100 characters).</value></data>
   <data name="Error.calendar.subscriptionNotFound" xml:space="preserve"><value>This calendar is no longer subscribed.</value></data>
   <data name="Error.calendar.tooManySubscriptions" xml:space="preserve"><value>A child can have at most 5 subscribed calendars.</value></data>
+  <data name="Error.photo.queryInvalid" xml:space="preserve"><value>Search for 1 to 200 characters, or give a file name.</value></data>
+  <data name="Error.photo.notFound" xml:space="preserve"><value>There is no such picture on Wikimedia Commons.</value></data>
+  <data name="Error.photo.unreachable" xml:space="preserve"><value>Wikimedia Commons could not be reached. Try again later.</value></data>
+  <data name="Error.photo.rateLimited" xml:space="preserve"><value>Wikimedia Commons asks to slow down. Try again in a minute.</value></data>
+  <data name="Error.photo.tooLarge" xml:space="preserve"><value>The picture is larger than 2 MB even at the smallest size.</value></data>
   <data name="Error.calendar.unreachable" xml:space="preserve"><value>The calendar could not be loaded. Is the address right?</value></data>
   <data name="Error.calendar.addressNotAllowed" xml:space="preserve"><value>Lernkicker only loads calendars from the internet, not from the home network.</value></data>
   <data name="Error.calendar.tooLarge" xml:space="preserve"><value>The calendar is larger than 2 MB.</value></data>

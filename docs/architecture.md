@@ -16,10 +16,10 @@ Lernkicker follows a hexagonal architecture (ports and adapters). The domain and
                                 │ calendar                 │──▶│ Lernkicker.Calendar      │
    ┌────────────────────────┐   └──────────────────────────┘   │ Ical.Net, NodaTime: ICS  │
    │ Lernkicker.Telegram    │                ▲                  │ import/feed, local clock │
-   │ bot: commands in,      │────────────────┘                  └──────────────────────────┘
-   │ messages out (IMes-    │
-   │ senger), reminders     │
-   └────────────────────────┘
+   │ bot: commands in,      │────────────────┘                  ├──────────────────────────┤
+   │ messages out (IMes-    │                                   │ Lernkicker.Commons       │
+   │ senger), reminders     │                                   │ Wikimedia Commons photos │
+   └────────────────────────┘                                   └──────────────────────────┘
         Lernkicker.Contracts
         (DTOs shared by Web and Client)
 ```
@@ -32,6 +32,7 @@ Lernkicker follows a hexagonal architecture (ports and adapters). The domain and
 | `Lernkicker.Application` | Use cases (`*UseCases`), ports (`Ports/Ports.cs`), `Result`/`AppError` and the stable `ErrorCodes` | Domain |
 | `Lernkicker.QuizFormat` | Driven adapter for `IQuizFormat`, `ILessonFormat` and `ISvgSanitizer`: reads `quiz/v1` and `lesson/v1` JSON, validates against the embedded schemas, cleans uploaded SVG pictures | Application, Domain, JsonSchema.Net |
 | `Lernkicker.Calendar` | Driven adapter for `ICalendarSource` (fetches ICS over HTTP, only from public addresses), `ICalendarWriter` (the ICS feed) and `ILocalClock` (today in the family's time zone) | Application, Domain, Ical.Net, NodaTime |
+| `Lernkicker.Commons` | Driven adapter for `IPhotoArchive`: searches and fetches pictures on Wikimedia Commons (its API and upload.wikimedia.org only, one request at a time, waiting when throttled) and keeps them in a cache on disk (`PhotoCache`), for the MCP tools that help write quizzes and lessons | Application, Domain |
 | `Lernkicker.Telegram` | Adapter for Telegram: drives `TelegramUseCases` with the commands parents send (long polling), implements `IMessenger` (a queue that sends results and reminders; restarts the bot when the admin changes the token) and the daily reminder; the bot's texts in `Resources/Messages*.resx` | Application, Domain, Telegram.Bot |
 | `Lernkicker.Persistence` | Driven adapter for the repositories, `IUnitOfWork`, `IParentAccounts`, `IPinHasher`: EF Core, SQLite, ASP.NET Core Identity, migrations | Application, Domain |
 | `Lernkicker.Contracts` | Request and response DTOs of the HTTP API | nothing |

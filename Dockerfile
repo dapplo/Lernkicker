@@ -11,6 +11,7 @@ COPY src/Lernkicker.Domain/Lernkicker.Domain.csproj src/Lernkicker.Domain/
 COPY src/Lernkicker.Application/Lernkicker.Application.csproj src/Lernkicker.Application/
 COPY src/Lernkicker.QuizFormat/Lernkicker.QuizFormat.csproj src/Lernkicker.QuizFormat/
 COPY src/Lernkicker.Calendar/Lernkicker.Calendar.csproj src/Lernkicker.Calendar/
+COPY src/Lernkicker.Commons/Lernkicker.Commons.csproj src/Lernkicker.Commons/
 COPY src/Lernkicker.Persistence/Lernkicker.Persistence.csproj src/Lernkicker.Persistence/
 COPY src/Lernkicker.Telegram/Lernkicker.Telegram.csproj src/Lernkicker.Telegram/
 COPY src/Lernkicker.Contracts/Lernkicker.Contracts.csproj src/Lernkicker.Contracts/

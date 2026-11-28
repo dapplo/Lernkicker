@@ -53,7 +53,7 @@ Bilder sind freiwillig. Nimm sie, wo die echte Probe welche hat (Karten, Schaubi
 - Wo Bilder in einer Probe stehen können: an jeder Aufgabe (`image`), an einer `matching`-Zeile, einem `fallingWords`- oder `vocabulary`-Wort, einer `trueFalse`-Aussage, einer `multipleChoice`-Frage und als Bildantworten (eine Antwort `{ "image": {…}, "text": "freiwillig" }` statt eines Texts).
 - Wo Bilder im Lernstoff stehen können: an `text`- und `facts`-Blöcken, auf Lernkarten (`frontImage`, `backImage`), an Einträgen (`entries`), an Vokabeln und als eigener `image`-Block.
 - Wenn du Bilder selbst zeichnest, zeichne einfache, klare SVGs (Formen, Schaubilder, eine Kartenskizze) mit `viewBox`, ohne Text, der die Lösung verrät, und ohne externe Schriften oder Links.
-- Für Bilder aus dem Internet (z. B. Wikimedia Commons) trage in `credit` Quelle und Lizenz ein, und nimm nur Bilder, deren Lizenz das erlaubt.
+- Für Bilder aus dem Internet (z. B. Wikimedia Commons) trage in `credit` Quelle und Lizenz ein, und nimm nur Bilder, deren Lizenz das erlaubt. Über MCP finden und holen `search_commons_photos` und `get_commons_photo` Commons-Bilder mit fertiger Quellenangabe.
 
 ## Was ich von dir bekomme
 

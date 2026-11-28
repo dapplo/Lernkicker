@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Driven adapter for IPhotoArchive: searches and fetches pictures on Wikimedia Commons, with a cache on disk -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lernkicker.Application\Lernkicker.Application.csproj" />
+  </ItemGroup>
+
+</Project>
