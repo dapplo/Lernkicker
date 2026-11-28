@@ -85,10 +85,32 @@ public abstract record ExerciseSheet(string Id, string Instruction, string? Hint
                 v.Id, v.Instruction, v.Hint, v.MaxPoints,
                 v.WordLanguage, v.TranslationLanguage ?? language,
                 Shuffled(v.Questions.Select(q => new VocabularyQuestionSheet(q.Index, q.Prompt, q.AsksWord, q.Word.Image)).ToList(), random)),
+            ClockExercise k => new ClockSheet(
+                k.Id, k.Instruction, k.Hint, k.MaxPoints,
+                k.Mode,
+                Clocks(k, shuffle, random, language),
+                k.Snap),
             _ => throw new NotSupportedException($"Unknown exercise type {exercise.GetType().Name}"),
         };
         return sheet with { Image = exercise.Image };
     }
+
+    /// <summary>The times of one round. Fixed times keep their index for grading; drawn ones travel with the answer.</summary>
+    private static List<ClockTaskSheet> Clocks(ClockExercise clock, bool shuffle, Random random, string language)
+    {
+        var tasks = clock.Round(random)
+            .Select((time, i) => new ClockTaskSheet(i, time.ToString(), Prompt(clock.Prompt, time, language)))
+            .ToList();
+        return shuffle && clock.Times is not null ? Shuffled(tasks, random) : tasks;
+    }
+
+    private static string Prompt(ClockPrompt prompt, ClockTime time, string language) =>
+        (prompt, time.Words(language)) switch
+        {
+            (ClockPrompt.Digital, _) or (_, null) => time.ToString(),
+            (ClockPrompt.Words, { } words) => words,
+            (_, { } words) => $"{words} ({time})",
+        };
 
     private static List<T> Shuffled<T>(List<T> items, Random random)
     {
@@ -153,3 +175,15 @@ public sealed record VocabularySheet(string Id, string Instruction, string? Hint
 
 /// <summary>A vocabulary question; <c>Index</c> is its position in <see cref="VocabularyExercise.Questions"/>.</summary>
 public sealed record VocabularyQuestionSheet(int Index, string Prompt, bool AsksWord, ImageRef? Image = null);
+
+/// <summary>
+/// Reading or setting the clock. Each task carries its <c>Time</c> ("3:45"), because the device draws the clock
+/// (read) or checks nothing but needs to send the time back (set); it is practice, like the falling words game.
+/// <c>Prompt</c> is how the time to set is written. The answer goes to <c>Texts[Index]</c>, the time to <c>Asked[Index]</c>.
+/// <c>Snap</c> is the step in minutes the long hand moves in when dragged: 5, or 1 when a time needs single minutes.
+/// </summary>
+public sealed record ClockSheet(string Id, string Instruction, string? Hint, int MaxPoints, ClockMode Mode, IReadOnlyList<ClockTaskSheet> Tasks, int Snap)
+    : ExerciseSheet(Id, Instruction, Hint, MaxPoints);
+
+/// <summary>One clock: <c>Index</c> is the part, <c>Time</c> the time asked, <c>Prompt</c> how it is written for the child.</summary>
+public sealed record ClockTaskSheet(int Index, string Time, string Prompt);

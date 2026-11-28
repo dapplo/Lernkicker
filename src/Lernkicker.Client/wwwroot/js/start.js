@@ -173,6 +173,50 @@
             element?.getAnimations().forEach(a => a.cancel());
         },
 
+        // A clock to set: dragging a hand reports its angle (degrees, 0 = 12, clockwise) to the component, which
+        // decides first which hand the finger grabbed. touch-action: none (app.css) keeps the page from scrolling.
+        clockDrag(svg, clock) {
+            const where = e => {
+                const box = svg.getBoundingClientRect();
+                const dx = e.clientX - (box.left + box.width / 2);
+                const dy = e.clientY - (box.top + box.height / 2);
+                const angle = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+                return { angle, distance: Math.hypot(dx, dy) / (box.width / 2) * 100 };
+            };
+            let minuteHand = null;
+            const down = async e => {
+                const p = where(e);
+                if (p.distance > 100) {
+                    return;
+                }
+
+                e.preventDefault();
+                svg.setPointerCapture(e.pointerId);
+                minuteHand = await clock.invokeMethodAsync('GrabsMinuteHand', p.angle, p.distance);
+                await clock.invokeMethodAsync('Turn', minuteHand, p.angle);
+            };
+            const move = e => {
+                if (minuteHand !== null) {
+                    clock.invokeMethodAsync('Turn', minuteHand, where(e).angle);
+                }
+            };
+            const up = () => { minuteHand = null; };
+            svg.addEventListener('pointerdown', down);
+            svg.addEventListener('pointermove', move);
+            svg.addEventListener('pointerup', up);
+            svg.addEventListener('pointercancel', up);
+            svg.lernkickerClock = () => {
+                svg.removeEventListener('pointerdown', down);
+                svg.removeEventListener('pointermove', move);
+                svg.removeEventListener('pointerup', up);
+                svg.removeEventListener('pointercancel', up);
+            };
+        },
+
+        clockRelease(svg) {
+            svg?.lernkickerClock?.();
+        },
+
         // Reading words aloud uses the device's own voices (Web Speech API), so nothing is sent anywhere.
         canSpeak() {
             return 'speechSynthesis' in window;

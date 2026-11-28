@@ -219,6 +219,37 @@
         case FallingWordsSheetDto:
             <FallingWordsGame Draft="@Draft" />
             break;
+
+        case ClockSheetDto clock:
+            var setting = clock.Mode == "set";
+            @if (setting)
+            {
+                <p class="hint" lang="@UiLanguage.Current">@L["Exercise.ClockHow"]</p>
+            }
+            <ol class="clock-tasks">
+                @foreach (var task in clock.Tasks)
+                {
+                    var index = task.Index;
+                    <li class="clock-task" @key="index">
+                        @if (setting)
+                        {
+                            <p class="clock-prompt"><span lang="@UiLanguage.Current">@L["Exercise.ClockSet"]</span> <strong>@task.Prompt</strong></p>
+                            <ClockFace Time="@Draft.Texts[index]" TimeChanged="t => Draft.Texts[index] = t" Interactive="true" Snap="@clock.Snap"
+                                       Label="@L["Exercise.ClockToSet", task.Prompt]" />
+                        }
+                        else
+                        {
+                            <ClockFace Time="@task.Time" Label="@L["Exercise.ClockToRead", index + 1]" />
+                            <label lang="@UiLanguage.Current">
+                                <span>@L["Exercise.ClockTime"]</span>
+                                <input inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                       placeholder="@L["Exercise.ClockExample"]" value="@Draft.Texts[index]" @oninput="e => Set(index, e)" />
+                            </label>
+                        }
+                    </li>
+                }
+            </ol>
+            break;
     }
 </section>
 

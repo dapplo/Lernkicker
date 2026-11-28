@@ -8,8 +8,11 @@ namespace Lernkicker.Domain.Quizzes;
 /// </summary>
 public sealed record ExerciseAnswer
 {
-    /// <summary>cloze, matching, freeText: one entry per gap, row or field (position = index). vocabulary: one per question. wordSearch: per word the word if found. fallingWords: per word the option it landed on.</summary>
+    /// <summary>cloze, matching, freeText: one entry per gap, row or field (position = index). vocabulary: one per question. wordSearch: per word the word if found. fallingWords: per word the option it landed on. clock: per time the time set or typed ("3:45").</summary>
     public IReadOnlyList<string?>? Texts { get; init; }
+
+    /// <summary>clock with random times: per part the time the round asked for ("3:45"), as the sheet sent it.</summary>
+    public IReadOnlyList<string?>? Asked { get; init; }
 
     /// <summary>trueFalse: one entry per statement (position = index), null = not answered.</summary>
     public IReadOnlyList<bool?>? Truths { get; init; }
@@ -96,12 +99,24 @@ public static class Grader
             VocabularyExercise v => ("vocabulary", v.Questions
                 .Select(q => new PartResult(q.Index, Spelling.Check(At(answer.Texts, q.Index), q.Accepted) == SpellingResult.Right, q.Accepted[0], null))
                 .ToList()),
+            ClockExercise clock => ("clock", GradeClock(clock, answer)),
             _ => throw new NotSupportedException($"Unknown exercise type {exercise.GetType().Name}"),
         };
 
         var points = Points(parts.Count(p => p.Correct), parts.Count, exercise.Points);
         return new ExerciseResult(exercise.Id, type, exercise.Instruction, points, exercise.MaxPoints, parts, exercise.Explanation, exercise.SolutionText);
     }
+
+    /// <summary>A time is right when the clock shows the same time; 15:45 typed for 3:45 counts too.</summary>
+    private static List<PartResult> GradeClock(ClockExercise clock, ExerciseAnswer answer) =>
+        Enumerable.Range(0, clock.PartCount)
+            .Select(i =>
+            {
+                var asked = clock.Asked(i, At(answer.Asked, i));
+                var given = ClockTime.Parse(At(answer.Texts, i));
+                return new PartResult(i, asked is not null && given == asked, asked?.ToString(), null);
+            })
+            .ToList();
 
     private static List<PartResult> GradeFreeText(FreeTextExercise f, IReadOnlyList<string?> texts)
     {

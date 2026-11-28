@@ -23,6 +23,7 @@ public static class QuizIssueCodes
     public const string WordNotLetters = "wordNotLetters";
     public const string WordTooLong = "wordTooLong";
     public const string DuplicateWord = "duplicateWord";
+    public const string InvalidTime = "invalidTime";
     public const string MissingImage = "missingImage";
     public const string ImageType = "imageType";
     public const string ImageTooLarge = "imageTooLarge";
@@ -91,6 +92,16 @@ public static class QuizRules
                         if (!falling.Options.Contains(falling.Words[j].Answer))
                         {
                             issues.Add(QuizIssue.Of(QuizIssueCodes.AnswerNotInOptions, $"{at}/words/{j}/answer", ("answer", falling.Words[j].Answer)));
+                        }
+                    }
+
+                    break;
+                case ClockExercise clock:
+                    for (var j = 0; j < (clock.Times?.Count ?? 0); j++)
+                    {
+                        if (ClockTime.Parse(clock.Times![j]) is null)
+                        {
+                            issues.Add(QuizIssue.Of(QuizIssueCodes.InvalidTime, $"{at}/times/{j}", ("time", clock.Times[j])));
                         }
                     }
 
