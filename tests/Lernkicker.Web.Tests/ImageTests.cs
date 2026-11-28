@@ -14,6 +14,7 @@ public sealed class ImageTests(LernkickerFactory factory) : IClassFixture<Lernki
 {
     private const string QuizFile = "other/showcase-pictures.json";
     private const string LessonFile = "math/shapes.json";
+    private const string AnimatedLessonFile = "science/water-particles.json";
 
     [Fact]
     public async Task A_quiz_uploaded_with_its_pictures_shows_them_to_the_family_and_the_child()
@@ -90,6 +91,54 @@ public sealed class ImageTests(LernkickerFactory factory) : IClassFixture<Lernki
         var url = "/" + preview.Blocks[0].Image!.Url;
         Assert.Equal(HttpStatusCode.NoContent, (await parent.DeleteAsync($"/api/lessons/{lesson.LessonId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await parent.GetAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lottie_animations_travel_with_a_lesson_like_pictures_and_are_marked_as_animated()
+    {
+        var parent = await factory.NewFamilyAsync("pictures-lottie@example.org");
+
+        // A zip with several JSON files: the one with a "format" is the lesson, the others are its animations
+        var lesson = await LernkickerFactory.Json<LessonOverview>(await parent.PostAsync("/api/lessons", Zip(AnimatedLessonFile, "water-particles")));
+        var preview = await LernkickerFactory.Json<LessonDto>(await parent.GetAsync($"/api/lessons/{lesson.LessonId}/preview"));
+        var solid = preview.Blocks[0].Image!;
+        Assert.True(solid.Animated);
+        Assert.StartsWith("api/media/", solid.Url);
+        Assert.False(preview.Blocks[3].Image?.Animated ?? false);
+
+        var file = await parent.GetAsync("/" + solid.Url);
+        Assert.Equal("application/json", file.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("sandbox", file.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Contains("\"layers\"", await file.Content.ReadAsStringAsync());
+
+        // Picked as several files in the browser works the same
+        var again = await parent.PostAsync("/api/lessons", Form(AnimatedLessonFile, "water-particles"));
+        Assert.True(again.IsSuccessStatusCode);
+
+        // The download has the animations again, next to the lesson
+        await using var zip = new ZipArchive(await (await parent.GetAsync($"/api/lessons/{lesson.LessonId}/zip")).Content.ReadAsStreamAsync());
+        Assert.Contains("water-particles/particles-gas.json", zip.Entries.Select(e => e.FullName));
+    }
+
+    [Fact]
+    public async Task A_json_picture_that_is_not_a_lottie_animation_is_refused()
+    {
+        var parent = await factory.NewFamilyAsync("pictures-not-lottie@example.org");
+        var json = File.ReadAllBytes(ExampleFile(AnimatedLessonFile));
+        using var notLottie = new ByteArrayContent(ZipOf(
+            ("water-particles.json", json),
+            ("water-particles/particles-solid.json", "{\"hello\": 1}"u8.ToArray()),
+            ("water-particles/particles-liquid.json", File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(ExampleFile(AnimatedLessonFile))!, "water-particles", "particles-liquid.json"))),
+            ("water-particles/particles-gas.json", File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(ExampleFile(AnimatedLessonFile))!, "water-particles", "particles-gas.json")))));
+        notLottie.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        var error = await LernkickerFactory.Error(await parent.PostAsync("/api/lessons", notLottie), HttpStatusCode.BadRequest);
+        var issue = Assert.Single(error.Issues!);
+        Assert.Equal((QuizIssueCodes.ImageType, "blocks/0/image/src"), (issue.Code, issue.Path));
+
+        // Two lessons in one zip are still refused
+        using var twoLessons = new ByteArrayContent(ZipOf(("a.json", json), ("b.json", json)));
+        twoLessons.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        Assert.Equal(ErrorCodes.UploadSeveralDocuments, (await LernkickerFactory.Error(await parent.PostAsync("/api/lessons", twoLessons), HttpStatusCode.BadRequest)).Code);
     }
 
     [Fact]
@@ -171,7 +220,7 @@ public sealed class ImageTests(LernkickerFactory factory) : IClassFixture<Lernki
     private static string Example(string relative) => Path.Combine(AppContext.BaseDirectory, "quizzes", "other", relative);
 
     private static string ExampleFile(string file) =>
-        Path.Combine(AppContext.BaseDirectory, file == LessonFile ? "lessons" : "quizzes", file);
+        Path.Combine(AppContext.BaseDirectory, file is LessonFile or AnimatedLessonFile ? "lessons" : "quizzes", file);
 
     private static IEnumerable<string> Pictures(string file, string folder) =>
         Directory.EnumerateFiles(Path.Combine(Path.GetDirectoryName(ExampleFile(file))!, folder));

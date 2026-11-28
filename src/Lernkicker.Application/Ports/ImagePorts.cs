@@ -36,3 +36,13 @@ public interface ISvgSanitizer
     /// <summary>The cleaned SVG, or null when the bytes are not an SVG document that can be read safely.</summary>
     byte[]? Sanitize(byte[] bytes);
 }
+
+/// <summary>
+/// Makes an uploaded Lottie animation safe to play: only shapes, transforms and precompositions stay; pictures and
+/// fonts it would load, text layers and expressions (script code) are removed.
+/// </summary>
+public interface ILottieSanitizer
+{
+    /// <summary>The cleaned animation, or null when the bytes are not a Lottie animation.</summary>
+    byte[]? Sanitize(byte[] bytes);
+}

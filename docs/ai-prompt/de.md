@@ -49,7 +49,7 @@ Bilder sind freiwillig. Nimm sie, wo die echte Probe welche hat (Karten, Schaubi
 
 - Ein Bild ist ein `image`-Objekt: `{ "src": "water-cycle/clouds.svg", "alt": "…", "caption": "…", "credit": "…" }`. `src` und `alt` sind Pflicht. `alt` sagt in der Sprache des Inhalts, worauf es auf dem Bild für die Aufgabe ankommt.
 - `src` ist ein Pfad **relativ zur JSON-Datei**, z. B. `water-cycle/clouds.svg`. Keine URLs, kein `/` am Anfang, kein `..`. Verwende in Dateinamen Buchstaben, Ziffern, `-`, `_` und `.`.
-- Erlaubt sind PNG, JPEG, GIF, WebP und SVG, höchstens 2 MB pro Bild und 20 MB pro Datei zusammen. Aus einem SVG entfernt die App Skripte, Links und alles andere, was keine Zeichnung ist.
+- Erlaubt sind PNG, JPEG, GIF, WebP und SVG, höchstens 2 MB pro Bild und 20 MB pro Datei zusammen. Aus einem SVG entfernt die App Skripte, Links und alles andere, was keine Zeichnung ist. Eine `src`, die auf `.json` endet, ist eine Lottie-Animation (nur Formen, kein Text, keine Bilder, keine Expressions); sie läuft in einer Schleife dort, wo sonst das Bild steht.
 - Wo Bilder in einer Probe stehen können: an jeder Aufgabe (`image`), an einer `matching`-Zeile, einem `fallingWords`- oder `vocabulary`-Wort, einer `trueFalse`-Aussage, einer `multipleChoice`-Frage und als Bildantworten (eine Antwort `{ "image": {…}, "text": "freiwillig" }` statt eines Texts).
 - Wo Bilder im Lernstoff stehen können: an `text`- und `facts`-Blöcken, auf Lernkarten (`frontImage`, `backImage`), an Einträgen (`entries`), an Vokabeln und als eigener `image`-Block.
 - Wenn du Bilder selbst zeichnest, zeichne einfache, klare SVGs (Formen, Schaubilder, eine Kartenskizze) mit `viewBox`, ohne Text, der die Lösung verrät, und ohne externe Schriften oder Links.

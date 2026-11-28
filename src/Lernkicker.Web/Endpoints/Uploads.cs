@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using Lernkicker.Application;
 using Lernkicker.Application.UseCases;
 using Lernkicker.Contracts;
@@ -61,29 +62,27 @@ public static class Uploads
             return (null, StatusCodes.Status400BadRequest, ErrorCodes.UploadTooManyFiles);
         }
 
-        var documents = files.Where(f => IsJson(f.FileName)).ToList();
-        if (documents.Count != 1)
+        var all = new List<UploadedFile>();
+        foreach (var file in files)
         {
-            return (null, StatusCodes.Status400BadRequest, documents.Count == 0 ? ErrorCodes.UploadNoDocument : ErrorCodes.UploadSeveralDocuments);
+            await using var stream = file.OpenReadStream();
+            all.Add(new UploadedFile(file.FileName, await ReadAllAsync(stream)));
         }
 
-        if (documents[0].Length > maxJsonBytes)
+        if (Document(all) is not { } document)
+        {
+            return (null, StatusCodes.Status400BadRequest, DocumentError(all));
+        }
+
+        if (document.Bytes.Length > maxJsonBytes)
         {
             return (null, StatusCodes.Status413PayloadTooLarge, tooLargeCode);
         }
 
-        var pictures = new List<UploadedFile>();
-        foreach (var file in files.Where(f => f != documents[0]))
-        {
-            await using var stream = file.OpenReadStream();
-            pictures.Add(new UploadedFile(file.FileName, await ReadAllAsync(stream)));
-        }
-
-        await using var json = documents[0].OpenReadStream();
-        return (new Upload(Encoding.UTF8.GetString(await ReadAllAsync(json)), pictures), 0, null);
+        return (new Upload(Encoding.UTF8.GetString(document.Bytes), all.Where(f => f != document).ToList()), 0, null);
     }
 
-    /// <summary>The zip holds one JSON file; picture names are taken relative to its folder.</summary>
+    /// <summary>The zip holds one quiz or lesson JSON file; picture names are taken relative to its folder.</summary>
     private static async Task<(Upload?, int, string?)> FromZipAsync(Stream stream, int maxJsonBytes, string tooLargeCode)
     {
         try
@@ -100,23 +99,9 @@ public static class Uploads
                 return (null, StatusCodes.Status400BadRequest, ErrorCodes.UploadInvalidZip);
             }
 
-            var documents = entries.Where(e => IsJson(e.FullName)).ToList();
-            if (documents.Count != 1)
-            {
-                return (null, StatusCodes.Status400BadRequest, documents.Count == 0 ? ErrorCodes.UploadNoDocument : ErrorCodes.UploadSeveralDocuments);
-            }
-
-            var document = documents[0];
-            if (document.Length > maxJsonBytes)
-            {
-                return (null, StatusCodes.Status413PayloadTooLarge, tooLargeCode);
-            }
-
             // The declared sizes can lie; the copy stops at the limit whatever they say
-            var folder = document.FullName[..(document.FullName.LastIndexOf('/') + 1)];
             long total = 0;
-            var pictures = new List<UploadedFile>();
-            string? json = null;
+            var all = new List<UploadedFile>();
             foreach (var entry in entries)
             {
                 await using var content = await entry.OpenAsync();
@@ -127,18 +112,25 @@ public static class Uploads
                 }
 
                 total += buffer.Length;
-                if (entry == document)
-                {
-                    json = Encoding.UTF8.GetString(buffer.ToArray());
-                }
-                else
-                {
-                    var name = entry.FullName.StartsWith(folder, StringComparison.Ordinal) ? entry.FullName[folder.Length..] : entry.FullName;
-                    pictures.Add(new UploadedFile(name, buffer.ToArray()));
-                }
+                all.Add(new UploadedFile(entry.FullName, buffer.ToArray()));
             }
 
-            return (new Upload(json!, pictures), 0, null);
+            if (Document(all) is not { } document)
+            {
+                return (null, StatusCodes.Status400BadRequest, DocumentError(all));
+            }
+
+            if (document.Bytes.Length > maxJsonBytes)
+            {
+                return (null, StatusCodes.Status413PayloadTooLarge, tooLargeCode);
+            }
+
+            var folder = document.Name[..(document.Name.LastIndexOf('/') + 1)];
+            var pictures = all.Where(f => f != document)
+                .Select(f => f with { Name = f.Name.StartsWith(folder, StringComparison.Ordinal) ? f.Name[folder.Length..] : f.Name })
+                .ToList();
+            var json = Encoding.UTF8.GetString(document.Bytes);
+            return (new Upload(json, pictures), 0, null);
         }
         catch (InvalidDataException)
         {
@@ -151,6 +143,56 @@ public static class Uploads
         || contentType is ZipType or "application/x-zip-compressed" or "application/x-zip";
 
     private static bool IsJson(string name) => name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The quiz or lesson file among the uploaded ones: the only JSON file, or, when Lottie animations (also JSON)
+    /// come along, the only JSON file with a "format" (quiz/v1, lesson/v1), which an animation never has.
+    /// </summary>
+    private static UploadedFile? Document(IReadOnlyList<UploadedFile> files)
+    {
+        var json = files.Where(f => IsJson(f.Name)).ToList();
+        if (json.Count <= 1)
+        {
+            return json.SingleOrDefault();
+        }
+
+        var documents = json.Where(f => HasFormat(f.Bytes)).ToList();
+        return documents.Count == 1 ? documents[0] : null;
+    }
+
+    /// <summary>Why <see cref="Document"/> found none: no JSON file with a "format", or several.</summary>
+    private static string DocumentError(IReadOnlyList<UploadedFile> files) =>
+        files.Count(f => IsJson(f.Name) && HasFormat(f.Bytes)) > 1 ? ErrorCodes.UploadSeveralDocuments : ErrorCodes.UploadNoDocument;
+
+    private static bool HasFormat(byte[] bytes)
+    {
+        try
+        {
+            var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+            {
+                return false;
+            }
+
+            // Only the top level counts: a "format" deeper down belongs to something else
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                if (reader.ValueTextEquals("format"))
+                {
+                    return true;
+                }
+
+                reader.Read();
+                reader.Skip();
+            }
+        }
+        catch (JsonException)
+        {
+            // A broken file is not the document
+        }
+
+        return false;
+    }
 
     /// <summary>Files a Mac or Windows adds to zips on its own.</summary>
     private static bool IsClutter(string path) =>

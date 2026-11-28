@@ -3,7 +3,8 @@
 
 Usage: python3 tools/validate_quizzes.py [FILE ...]
 Without arguments all quizzes/**/*.json and lessons/**/*.json are checked. The "format" field picks the
-schema. Pictures named in "src" must exist next to the JSON file (same rules as the upload). Exit code 1 on errors.
+schema. Pictures named in "src" must exist next to the JSON file (same rules as the upload); a "src" ending in
+.json is a Lottie animation, and such files are not checked as quizzes or lessons. Exit code 1 on errors.
 """
 import json
 import sys
@@ -111,6 +112,16 @@ def is_picture(head):
             or head[:6] in (b"GIF87a", b"GIF89a") or (head[:4] == b"RIFF" and head[8:12] == b"WEBP"))
 
 
+def is_lottie(data):
+    """A Lottie animation: timing, size and layers (the upload keeps only shapes, see LottieSanitizer)."""
+    try:
+        animation = json.loads(data)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return False
+    return (isinstance(animation, dict) and "format" not in animation and isinstance(animation.get("layers"), list)
+            and all(isinstance(animation.get(k), (int, float)) for k in ("fr", "ip", "op", "w", "h")))
+
+
 def image_errors(document, folder):
     errors = []
     total = 0
@@ -121,7 +132,10 @@ def image_errors(document, folder):
             continue
         data = file.read_bytes()
         total += len(data)
-        if not is_picture(data[:12]) and not is_svg(data):
+        if image["src"].lower().endswith(".json"):
+            if not is_lottie(data):
+                errors.append(f"{where}/src: '{image['src']}' is not a Lottie animation")
+        elif not is_picture(data[:12]) and not is_svg(data):
             errors.append(f"{where}/src: '{image['src']}' is not a PNG, JPEG, GIF, WebP or SVG picture")
         if len(data) > MAX_IMAGE_BYTES:
             errors.append(f"{where}/src: '{image['src']}' is larger than 2 MB")
@@ -151,7 +165,10 @@ def check(path):
 
 
 def main(args):
-    files = [Path(a) for a in args] or sorted([*(ROOT / "quizzes").rglob("*.json"), *(ROOT / "lessons").rglob("*.json")])
+    files = [Path(a) for a in args] or [
+        f for f in sorted([*(ROOT / "quizzes").rglob("*.json"), *(ROOT / "lessons").rglob("*.json")])
+        if not is_lottie(f.read_bytes())
+    ]
     failed = 0
     for f in files:
         errors = check(f)

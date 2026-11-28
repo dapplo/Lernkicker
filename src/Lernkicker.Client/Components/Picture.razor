@@ -1,5 +1,6 @@
 @* A picture of a quiz or lesson with its caption. Tapping it shows it full screen, unless it sits inside a button
-   (a picture answer, a flashcard): then Zoom is off. A missing picture shows its description instead. *@
+   (a picture answer, a flashcard): then Zoom is off. A missing picture shows its description instead.
+   A Lottie animation plays in a loop through wwwroot/js/lottie.js (it stands still with "reduce motion"). *@
 @if (Image is { } image)
 {
     <figure class="picture @Class">
@@ -10,12 +11,12 @@
         else if (Zoom)
         {
             <button type="button" class="picture-zoom" @onclick="() => _zoomed = true">
-                <img src="@url" alt="@image.Alt" loading="lazy" />
+                @Media(url, image)
             </button>
         }
         else
         {
-            <img src="@url" alt="@image.Alt" loading="lazy" />
+            @Media(url, image)
         }
         @if (image.Caption is not null || image.Credit is not null)
         {
@@ -31,7 +32,7 @@
     @if (_zoomed && image.Url is { } large)
     {
         <div class="picture-overlay" role="dialog" aria-modal="true" aria-label="@image.Alt" @onclick="() => _zoomed = false">
-            <img src="@large" alt="@image.Alt" />
+            @Media(large, image)
             <button type="button" class="btn" lang="@UiLanguage.Current">@L["Picture.Close"]</button>
         </div>
     }
@@ -39,6 +40,10 @@
 
 @code {
     private bool _zoomed;
+
+    private static RenderFragment Media(string url, ImageDto image) => image.Animated
+        ? @<span class="picture-animation" role="img" aria-label="@image.Alt" data-lottie data-lottie-src="@url" data-lottie-loop></span>
+        : @<img src="@url" alt="@image.Alt" loading="lazy" />;
 
     [Parameter]
     public ImageDto? Image { get; set; }

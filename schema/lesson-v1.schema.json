@@ -190,7 +190,7 @@
       }
     },
     "image": {
-      "description": "A picture uploaded together with the JSON. src is the file's path relative to the JSON file; PNG, JPEG, GIF, WebP and SVG are accepted (SVG without scripts or outside links).",
+      "description": "A picture uploaded together with the JSON. src is the file's path relative to the JSON file; PNG, JPEG, GIF, WebP and SVG are accepted (SVG without scripts or outside links), and a src ending in .json names a Lottie animation, which plays in a loop (only shapes, no pictures, text or expressions).",
       "type": "object", "required": ["src", "alt"], "additionalProperties": false,
       "properties": {
         "src": {

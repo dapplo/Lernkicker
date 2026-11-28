@@ -99,4 +99,48 @@ public class PictureFormatTests
     [InlineData("just text")]
     public void Svg_that_cannot_be_read_safely_is_refused(string svg) =>
         Assert.Null(new SvgSanitizer().Sanitize(Encoding.UTF8.GetBytes(svg)));
+
+    [Fact]
+    public void Lottie_keeps_the_shapes_and_loses_pictures_text_and_expressions()
+    {
+        const string lottie = """
+            {
+              "v": "5.7.4", "fr": 30, "ip": 0, "op": 60, "w": 100, "h": 100, "nm": "test", "ddd": 0,
+              "fonts": { "list": [{ "fPath": "https://example.org/font.woff" }] },
+              "assets": [
+                { "id": "img", "w": 10, "h": 10, "u": "https://example.org/", "p": "track.png" },
+                { "id": "comp", "layers": [ { "ty": 2, "refId": "img" }, { "ty": 4, "shapes": [] } ] }
+              ],
+              "layers": [
+                { "ty": 4, "nm": "shape", "ln": "app", "cl": "btn", "ks": { "o": { "a": 0, "k": 100, "x": "while(true){}" } },
+                  "shapes": [ { "ty": "gr", "it": [ { "ty": "el", "p": { "a": 0, "k": [0, 0] }, "s": { "a": 0, "k": [10, 10] } } ] } ],
+                  "ef": [], "easing": { "o": { "x": [0.4], "y": [0] } } },
+                { "ty": 5, "t": { "d": { "k": [ { "s": { "t": "hello" } } ] } } },
+                { "ty": 2, "refId": "img" },
+                { "ty": 0, "refId": "comp" }
+              ]
+            }
+            """;
+
+        var clean = Encoding.UTF8.GetString(new LottieSanitizer().Sanitize(Encoding.UTF8.GetBytes(lottie))!);
+
+        Assert.DoesNotContain("example.org", clean);
+        Assert.DoesNotContain("while", clean);
+        Assert.DoesNotContain("hello", clean);
+        Assert.DoesNotContain("\"ln\"", clean);
+        Assert.DoesNotContain("\"cl\"", clean);
+        Assert.DoesNotContain("\"ty\":2", clean);
+        Assert.Contains("\"ty\":\"el\"", clean);
+        Assert.Contains("\"refId\":\"comp\"", clean);
+        Assert.Contains("\"x\":[0.4]", clean);
+    }
+
+    [Theory]
+    [InlineData("""{ "format": "lesson/v1", "id": "x" }""")]
+    [InlineData("""{ "fr": 30, "ip": 0, "op": 60, "w": 100, "h": 100 }""")]
+    [InlineData("""{ "fr": "30", "ip": 0, "op": 60, "w": 100, "h": 100, "layers": [] }""")]
+    [InlineData("""[1, 2, 3]""")]
+    [InlineData("""not json""")]
+    public void Json_that_is_no_lottie_animation_is_refused(string json) =>
+        Assert.Null(new LottieSanitizer().Sanitize(Encoding.UTF8.GetBytes(json)));
 }

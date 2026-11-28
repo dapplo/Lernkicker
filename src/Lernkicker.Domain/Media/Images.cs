@@ -6,7 +6,11 @@ namespace Lernkicker.Domain.Media;
 /// A picture in a quiz or lesson. <c>Src</c> names a file uploaded together with the JSON (relative to it,
 /// e.g. <c>plants/rose.jpg</c>); <c>Alt</c> describes the picture for screen readers and when it cannot be shown.
 /// </summary>
-public sealed record ImageRef(string Src, string Alt, string? Caption = null, string? Credit = null);
+public sealed record ImageRef(string Src, string Alt, string? Caption = null, string? Credit = null)
+{
+    /// <summary>A <c>.json</c> file is a Lottie animation, any other file a picture (see <see cref="ImageFormats.Lottie"/>).</summary>
+    public bool IsAnimation => ImageFormats.IsAnimationName(Src);
+}
 
 /// <summary>A picture named in a quiz or lesson, with the JSON path of its <c>image</c> object.</summary>
 public sealed record ImageUse(string Path, ImageRef Image);
@@ -26,6 +30,8 @@ public static class ImageLimits
 /// <summary>
 /// The picture formats Lernkicker accepts, recognised by their content, never by the file name. SVG is accepted
 /// only after cleaning (it can carry scripts and links), so <see cref="Detect"/> covers the raster formats.
+/// A Lottie animation is the one exception: it is JSON, so its <c>src</c> must end in <c>.json</c>, and it too is
+/// accepted only after cleaning.
 /// </summary>
 public static class ImageFormats
 {
@@ -34,6 +40,12 @@ public static class ImageFormats
     public const string Gif = "image/gif";
     public const string WebP = "image/webp";
     public const string Svg = "image/svg+xml";
+
+    /// <summary>A Lottie animation (JSON), played by the app's Lottie player.</summary>
+    public const string Lottie = "application/json";
+
+    /// <summary>True when a <c>src</c> names a Lottie animation: a file ending in <c>.json</c>.</summary>
+    public static bool IsAnimationName(string src) => src.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The media type of a PNG, JPEG, GIF or WebP file, or null for anything else.</summary>
     public static string? Detect(ReadOnlySpan<byte> bytes) => bytes switch
@@ -52,6 +64,7 @@ public static class ImageFormats
         Gif => ".gif",
         WebP => ".webp",
         Svg => ".svg",
+        Lottie => ".json",
         _ => "",
     };
 }

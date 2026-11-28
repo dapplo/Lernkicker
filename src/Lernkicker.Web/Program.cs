@@ -30,6 +30,7 @@ builder.Services.AddScoped<IFamilyScope, HttpFamilyScope>();
 builder.Services.AddSingleton<IQuizFormat, QuizJson>();
 builder.Services.AddSingleton<ILessonFormat, LessonJson>();
 builder.Services.AddSingleton<ISvgSanitizer, SvgSanitizer>();
+builder.Services.AddSingleton<ILottieSanitizer, LottieSanitizer>();
 
 // Calendars: dates and times are in the family's time zone (one per installation)
 var timeZone = builder.Configuration["Lernkicker:TimeZone"] ?? "Europe/Berlin";

@@ -18,14 +18,15 @@ public sealed record DocumentPackage(string Id, string Json, IReadOnlyList<Uploa
 /// The pictures of quizzes and lessons: checking the uploaded files against the <c>src</c> names, storing them
 /// once per content hash, and handing them out to whoever may see a quiz or lesson that uses them.
 /// </summary>
-public sealed class ImageUseCases(IImageStore store, ISvgSanitizer svg, TimeProvider time)
+public sealed class ImageUseCases(IImageStore store, ISvgSanitizer svg, ILottieSanitizer lottie, TimeProvider time)
 {
     private const int MegaByte = 1024 * 1024;
 
     /// <summary>
     /// Finds the file for every picture the document names: by its path, or else by its file name alone (several
     /// files picked in the browser arrive without folders). Reports missing, unknown and too large files. SVG files
-    /// are stored cleaned (see <see cref="ISvgSanitizer"/>).
+    /// are stored cleaned (see <see cref="ISvgSanitizer"/>), and so are Lottie animations, which a <c>src</c> ending in
+    /// <c>.json</c> names (see <see cref="ILottieSanitizer"/>).
     /// </summary>
     public (IReadOnlyList<AttachedImage> Images, IReadOnlyList<QuizIssue> Issues) Attach(IEnumerable<ImageUse> uses, IReadOnlyList<UploadedFile> files)
     {
@@ -53,7 +54,7 @@ public sealed class ImageUseCases(IImageStore store, ISvgSanitizer svg, TimeProv
             {
                 issues.Add(QuizIssue.Of(QuizIssueCodes.ImageTooLarge, at, ("src", src), ("maxMb", ImageLimits.MaxBytes / MegaByte)));
             }
-            else if (Readable(file.Bytes) is not var (contentType, bytes))
+            else if (Readable(src, file.Bytes) is not var (contentType, bytes))
             {
                 issues.Add(QuizIssue.Of(QuizIssueCodes.ImageType, at, ("src", src)));
             }
@@ -71,8 +72,9 @@ public sealed class ImageUseCases(IImageStore store, ISvgSanitizer svg, TimeProv
         return (images.Values.ToList(), issues);
     }
 
-    private (string ContentType, byte[] Bytes)? Readable(byte[] bytes) =>
-        ImageFormats.Detect(bytes) is { } raster ? (raster, bytes)
+    private (string ContentType, byte[] Bytes)? Readable(string src, byte[] bytes) =>
+        ImageFormats.IsAnimationName(src) ? (lottie.Sanitize(bytes) is { } animation ? (ImageFormats.Lottie, animation) : null)
+        : ImageFormats.Detect(bytes) is { } raster ? (raster, bytes)
         : svg.Sanitize(bytes) is { } clean ? (ImageFormats.Svg, clean)
         : null;
 
